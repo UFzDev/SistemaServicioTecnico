@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
@@ -173,8 +173,10 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                     chkActivo.Checked,
                     _idUsuarioActual);
 
+                int idActual = _idSeleccionado;
                 CargarRefacciones();
                 if (esNuevo) Limpiar();
+                else Estilos.TemaVisual.SeleccionarFilaPorId(dgvRefacciones, "IdRefaccion", idActual);
 
                 MessageBox.Show(
                     esNuevo ? "Refacción agregada al inventario exitosamente." : "Inventario de la refacción actualizado correctamente.",

@@ -1,4 +1,4 @@
-namespace SistemaServicioTecnico.Vistas.Procesos
+﻿namespace SistemaServicioTecnico.Vistas.Procesos
 {
     partial class FrmCompras
     {

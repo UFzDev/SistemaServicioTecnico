@@ -1,4 +1,4 @@
-namespace SistemaServicioTecnico.Vistas.Procesos
+﻿namespace SistemaServicioTecnico.Vistas.Procesos
 {
     partial class FrmAjustes
     {
@@ -18,6 +18,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             this.tpTaller = new System.Windows.Forms.TabPage();
             this.pnlTallerTop = new System.Windows.Forms.Panel();
             this.btnEntregarOrden = new System.Windows.Forms.Button();
+            this.btnCancelarOrden = new System.Windows.Forms.Button();
             this.cboMetodoPago = new System.Windows.Forms.ComboBox();
             this.lblMetodoPago = new System.Windows.Forms.Label();
             this.btnConsumirRefaccion = new System.Windows.Forms.Button();
@@ -70,6 +71,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             this.pnlTallerTop.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.pnlTallerTop.BackColor = System.Drawing.Color.White;
             this.pnlTallerTop.Controls.Add(this.btnEntregarOrden);
+            this.pnlTallerTop.Controls.Add(this.btnCancelarOrden);
             this.pnlTallerTop.Controls.Add(this.cboMetodoPago);
             this.pnlTallerTop.Controls.Add(this.lblMetodoPago);
             this.pnlTallerTop.Controls.Add(this.btnConsumirRefaccion);
@@ -152,6 +154,19 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             this.btnEntregarOrden.Text = "Liquidar Saldo y Entregar Orden";
             this.btnEntregarOrden.UseVisualStyleBackColor = false;
             this.btnEntregarOrden.Click += new System.EventHandler(this.btnEntregarOrden_Click);
+
+            this.btnCancelarOrden.BackColor = System.Drawing.Color.FromArgb(185, 48, 60);
+            this.btnCancelarOrden.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnCancelarOrden.FlatAppearance.BorderSize = 0;
+            this.btnCancelarOrden.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCancelarOrden.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            this.btnCancelarOrden.ForeColor = System.Drawing.Color.White;
+            this.btnCancelarOrden.Location = new System.Drawing.Point(662, 128);
+            this.btnCancelarOrden.Name = "btnCancelarOrden";
+            this.btnCancelarOrden.Size = new System.Drawing.Size(145, 32);
+            this.btnCancelarOrden.Text = "Cancelar Orden";
+            this.btnCancelarOrden.UseVisualStyleBackColor = false;
+            this.btnCancelarOrden.Click += new System.EventHandler(this.btnCancelarOrden_Click);
 
             this.pnlTallerGrid.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.pnlTallerGrid.BackColor = System.Drawing.Color.White;
@@ -300,6 +315,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
         private System.Windows.Forms.Label lblMetodoPago;
         private System.Windows.Forms.ComboBox cboMetodoPago;
         private System.Windows.Forms.Button btnEntregarOrden;
+        private System.Windows.Forms.Button btnCancelarOrden;
         private System.Windows.Forms.Panel pnlTallerGrid;
         private System.Windows.Forms.Label lblRefOrden;
         private System.Windows.Forms.DataGridView dgvRefaccionesOrden;

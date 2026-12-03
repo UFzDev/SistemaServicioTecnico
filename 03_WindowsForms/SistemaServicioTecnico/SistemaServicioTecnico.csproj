@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <CodePage>65001</CodePage>
     <RootNamespace>SistemaServicioTecnico</RootNamespace>
     <AssemblyName>SistemaServicioTecnico</AssemblyName>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
@@ -46,6 +46,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
 
         private void CargarDatosBD()
         {
+            int idPreservado = _idClienteSeleccionado;
             _dtClientes = _clienteBLL.ObtenerClientes();
             _dtEquipos = _clienteBLL.ObtenerEquipos();
 
@@ -58,9 +59,11 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             if (dgvClientes.Columns["Direccion"] != null) dgvClientes.Columns["Direccion"].Visible = false;
             if (dgvClientes.Columns["Correo"] != null) dgvClientes.Columns["Correo"].Visible = false;
 
-            if (_idClienteSeleccionado > 0)
+            if (idPreservado > 0)
             {
-                FiltrarEquiposCliente(_idClienteSeleccionado);
+                _idClienteSeleccionado = idPreservado;
+                Estilos.TemaVisual.SeleccionarFilaPorId(dgvClientes, "IdCliente", idPreservado);
+                FiltrarEquiposCliente(idPreservado);
             }
         }
 
@@ -189,7 +192,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                 int idTipo = Convert.ToInt32(cboTipoEquipo.SelectedValue);
                 int idMarca = Convert.ToInt32(cboMarca.SelectedValue);
 
-                _clienteBLL.GuardarEquipo(
+                int idEquipoNuevo = _clienteBLL.GuardarEquipo(
                     0,
                     _idClienteSeleccionado,
                     idTipo,
@@ -199,7 +202,9 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                     txtCaracteristicas.Text,
                     true);
 
-                CargarDatosBD();
+                _dtEquipos = _clienteBLL.ObtenerEquipos();
+                FiltrarEquiposCliente(_idClienteSeleccionado);
+                Estilos.TemaVisual.SeleccionarFilaPorId(dgvEquipos, "IdEquipo", idEquipoNuevo);
                 txtModelo.Clear();
                 txtSerie.Clear();
                 txtCaracteristicas.Clear();

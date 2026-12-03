@@ -1,4 +1,4 @@
-namespace SistemaServicioTecnico.Vistas.Reportes
+﻿namespace SistemaServicioTecnico.Vistas.Reportes
 {
     partial class FrmReportes
     {

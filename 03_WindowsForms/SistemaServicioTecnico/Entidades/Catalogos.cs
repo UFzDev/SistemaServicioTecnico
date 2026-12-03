@@ -1,4 +1,4 @@
-namespace SistemaServicioTecnico.Entidades
+﻿namespace SistemaServicioTecnico.Entidades
 {
     public class TipoEquipo
     {

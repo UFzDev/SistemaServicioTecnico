@@ -1,4 +1,4 @@
-namespace SistemaServicioTecnico.Vistas.Seguridad
+﻿namespace SistemaServicioTecnico.Vistas.Seguridad
 {
     partial class FrmUsuarios
     {

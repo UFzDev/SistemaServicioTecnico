@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
@@ -188,8 +188,10 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                     precio,
                     chkServicioActivo.Checked);
 
+                int idActual = _idServicioSeleccionado;
                 CargarServicios();
                 if (esNuevo) LimpiarFormulario();
+                else Estilos.TemaVisual.SeleccionarFilaPorId(dgvServicios, "IdServicio", idActual);
 
                 MessageBox.Show(
                     esNuevo ? "Servicio agregado al catálogo correctamente." : "Datos del servicio actualizados correctamente.",

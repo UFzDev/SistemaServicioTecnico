@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Globalization;
 using System.Windows.Forms;
@@ -274,7 +274,9 @@ namespace SistemaServicioTecnico.Vistas.Procesos
 
                 string folioActualizado = _folioSeleccionado;
                 string estadoTexto = cboEstado.Text;
+                int idActualizado = _idOrdenSeleccionada;
                 CargarOrdenes();
+                Estilos.TemaVisual.SeleccionarFilaPorId(dgvOrdenes, "IdOrdenServicio", idActualizado);
 
                 MessageBox.Show(
                     string.Format("Orden [{0}] actualizada al estado: {1}", folioActualizado, estadoTexto),

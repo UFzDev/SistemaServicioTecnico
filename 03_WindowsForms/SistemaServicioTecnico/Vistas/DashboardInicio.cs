@@ -122,6 +122,7 @@ namespace SistemaServicioTecnico.Vistas
             int maximo = 0;
             foreach (DataRow fila in tabla.Rows) {
                 int cantidad = Convert.ToInt32(fila["Total"]);
+                if (cantidad == 0 && chart.Series[0].ChartType == SeriesChartType.Doughnut) continue;
                 string nombre = fila[etiqueta].ToString();
                 int indice = chart.Series[0].Points.AddXY(nombre,cantidad);
                 var punto = chart.Series[0].Points[indice];

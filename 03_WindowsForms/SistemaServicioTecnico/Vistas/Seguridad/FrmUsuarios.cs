@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
@@ -128,8 +128,10 @@ namespace SistemaServicioTecnico.Vistas.Seguridad
                     txtCorreo.Text,
                     chkActivo.Checked);
 
+                int idActual = _idSeleccionado;
                 CargarUsuarios();
                 if (esNuevo) Limpiar();
+                else Estilos.TemaVisual.SeleccionarFilaPorId(dgvUsuarios, "IdUsuario", idActual);
 
                 MessageBox.Show(
                     esNuevo ? "Usuario y rol registrados correctamente en SQL Server." : "Datos del usuario actualizados correctamente.",

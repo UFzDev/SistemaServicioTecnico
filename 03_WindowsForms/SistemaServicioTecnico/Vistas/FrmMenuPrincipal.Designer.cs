@@ -1,4 +1,4 @@
-namespace SistemaServicioTecnico.Vistas
+﻿namespace SistemaServicioTecnico.Vistas
 {
     partial class FrmMenuPrincipal
     {

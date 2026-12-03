@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using SistemaServicioTecnico.DAL;
 
@@ -46,6 +46,14 @@ namespace SistemaServicioTecnico.BLL
                 throw new ArgumentException("Seleccione un método de pago.");
 
             _dal.FinalizarYEntregarOrden(idOrdenServicio, idUsuario > 0 ? idUsuario : 1, idMetodoPago);
+        }
+
+        public void CancelarOrdenServicio(int idOrdenServicio, int idUsuario, string motivo)
+        {
+            if (idOrdenServicio <= 0)
+                throw new ArgumentException("Seleccione una orden activa.");
+
+            _dal.CancelarOrdenServicio(idOrdenServicio, idUsuario > 0 ? idUsuario : 1, motivo);
         }
 
         public void AjustarInventario(int idRefaccion, int cantidadAjuste, int idUsuario, string motivo)

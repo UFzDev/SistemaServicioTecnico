@@ -1,4 +1,4 @@
-namespace SistemaServicioTecnico.Vistas.Catalogos
+﻿namespace SistemaServicioTecnico.Vistas.Catalogos
 {
     partial class FrmClientes
     {

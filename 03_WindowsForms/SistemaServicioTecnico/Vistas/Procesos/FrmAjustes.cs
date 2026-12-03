@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
@@ -177,6 +177,37 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             catch (Exception ex)
             {
                 MessageBox.Show("Error al finalizar y entregar orden: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnCancelarOrden_Click(object sender, EventArgs e)
+        {
+            if (cboOrdenActiva.SelectedValue == null)
+            {
+                MessageBox.Show("Seleccione una orden activa para cancelar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            DialogResult confirm = MessageBox.Show(
+                "¿Desea cancelar esta orden de servicio? Las refacciones consumidas se reintegrarán al inventario.",
+                "Confirmar Cancelación",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (confirm != DialogResult.Yes) return;
+
+            try
+            {
+                int idOrden = Convert.ToInt32(cboOrdenActiva.SelectedValue);
+                _tallerBLL.CancelarOrdenServicio(idOrden, _idUsuarioActual, "Cancelación desde módulo de ajustes");
+                CargarOrdenesActivas();
+                CargarKardex();
+
+                MessageBox.Show("Orden cancelada y refacciones reintegradas al inventario.", "Cancelación Completada", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al cancelar orden: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

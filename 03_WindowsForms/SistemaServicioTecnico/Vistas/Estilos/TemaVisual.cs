@@ -91,6 +91,31 @@ namespace SistemaServicioTecnico.Vistas.Estilos
             tabla.RowTemplate.Height = 34;
             tabla.RowHeadersVisible = false;
         }
+
+        public static void SeleccionarFilaPorId(DataGridView tabla, string columnaId, int id)
+        {
+            if (tabla == null || id <= 0 || !tabla.Columns.Contains(columnaId)) return;
+            foreach (DataGridViewRow fila in tabla.Rows)
+            {
+                if (fila.Cells[columnaId].Value != null && fila.Cells[columnaId].Value != DBNull.Value &&
+                    Convert.ToInt32(fila.Cells[columnaId].Value) == id)
+                {
+                    tabla.ClearSelection();
+                    foreach (DataGridViewCell celda in fila.Cells)
+                    {
+                        if (celda.Visible)
+                        {
+                            tabla.CurrentCell = celda;
+                            break;
+                        }
+                    }
+                    fila.Selected = true;
+                    if (fila.Index >= 0 && fila.Index < tabla.RowCount)
+                        tabla.FirstDisplayedScrollingRowIndex = fila.Index;
+                    break;
+                }
+            }
+        }
     }
 
     public class TarjetaPanel : Panel

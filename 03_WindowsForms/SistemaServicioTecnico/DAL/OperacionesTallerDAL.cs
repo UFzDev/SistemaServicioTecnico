@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Data.SqlClient;
 
@@ -111,6 +111,22 @@ namespace SistemaServicioTecnico.DAL
                     cmd.Parameters.AddWithValue("@IdOrdenServicio", idOrdenServicio);
                     cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
                     cmd.Parameters.AddWithValue("@IdMetodoPago", idMetodoPago);
+                    con.Open();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public void CancelarOrdenServicio(int idOrdenServicio, int idUsuario, string motivo)
+        {
+            using (SqlConnection con = ConexionBD.CrearConexion())
+            {
+                using (SqlCommand cmd = new SqlCommand("dbo.usp_Tx_CancelarOrdenServicio", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@IdOrdenServicio", idOrdenServicio);
+                    cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
+                    cmd.Parameters.AddWithValue("@Motivo", string.IsNullOrWhiteSpace(motivo) ? "Cancelación desde módulo de ajustes" : motivo.Trim());
                     con.Open();
                     cmd.ExecuteNonQuery();
                 }

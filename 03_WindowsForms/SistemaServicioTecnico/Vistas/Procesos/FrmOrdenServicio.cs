@@ -10,6 +10,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
     {
         private readonly OrdenServicioBLL _ordenBLL = new OrdenServicioBLL();
         private readonly int _idUsuarioActual;
+        private readonly string _rolActual;
         private DataTable _dtOrdenes;
         private DataTable _dtServiciosRapidos;
         private int _idOrdenSeleccionada = 0;
@@ -26,6 +27,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
         public FrmOrdenServicio(int idUsuarioActual, string rolActual)
         {
             _idUsuarioActual = idUsuarioActual;
+            _rolActual = rolActual;
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
 
@@ -33,6 +35,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             var btnRapida = Estilos.TemaVisual.BotonAccion("+ Recepción Rápida");
             var btnNueva = Estilos.TemaVisual.BotonAccion("+ Nueva Orden", false);
             var btnEditar = Estilos.TemaVisual.BotonAccion("Editar / Actualizar Orden", false);
+            var btnPiezasCierre = Estilos.TemaVisual.BotonAccion("Piezas / Cerrar Orden", false);
 
             if (rolActual == "Tecnico")
             {
@@ -55,8 +58,21 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             };
             btnNueva.Click += (s, e) => { PrepararNuevaOrden(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlCapturaOrden, "Nueva Orden de Servicio"); };
             btnEditar.Click += (s, e) => { if (_idOrdenSeleccionada > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlCapturaOrden, "Actualizar Orden " + _folioSeleccionado); };
+            btnPiezasCierre.Click += (s, e) =>
+            {
+                if (_idOrdenSeleccionada <= 0) return;
+                using (var modal = new FrmGestionOrden(_idOrdenSeleccionada, _folioSeleccionado, _idUsuarioActual, _rolActual))
+                {
+                    if (modal.ShowDialog(this) == DialogResult.OK)
+                    {
+                        int idActual = _idOrdenSeleccionada;
+                        CargarOrdenes();
+                        Estilos.TemaVisual.SeleccionarFilaPorId(dgvOrdenes, "IdOrdenServicio", idActual);
+                    }
+                }
+            };
 
-            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListadoOrdenes, btnRapida, btnNueva, btnEditar);
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListadoOrdenes, btnRapida, btnNueva, btnEditar, btnPiezasCierre);
         }
 
         private void FrmOrdenServicio_Load(object sender, EventArgs e)

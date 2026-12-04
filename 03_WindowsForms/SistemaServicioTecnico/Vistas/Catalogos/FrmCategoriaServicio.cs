@@ -15,6 +15,12 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
         {
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            pnlFormulario.Visible = false;
+            var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nueva Categoría");
+            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionada", false);
+            btnNuevo.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Categoría"); };
+            btnEditar.Click += (s, e) => { if (_idSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Editar Categoría"); };
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevo, btnEditar);
         }
 
         private void FrmCategoriaServicio_Load(object sender, EventArgs e)

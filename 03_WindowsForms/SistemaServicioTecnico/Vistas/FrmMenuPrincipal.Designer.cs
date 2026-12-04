@@ -244,7 +244,7 @@
             this.btnAjustes.Padding = new System.Windows.Forms.Padding(15, 0, 0, 0);
             this.btnAjustes.Size = new System.Drawing.Size(240, 38);
             this.btnAjustes.TabIndex = 7;
-            this.btnAjustes.Text = "Ajustes";
+            this.btnAjustes.Text = "Taller";
             this.btnAjustes.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btnAjustes.UseVisualStyleBackColor = true;
             this.btnAjustes.Click += new System.EventHandler(this.btnAjustes_Click);

@@ -42,6 +42,24 @@ namespace SistemaServicioTecnico.Vistas.Procesos
                 txtCantidadAjuste.ReadOnly = true;
                 txtMotivoAjuste.ReadOnly = true;
             }
+
+            tpTaller.Text = "Taller y Entregas";
+            tpInventario.Text = "Kardex de Almacén";
+            pnlInvTop.Visible = false;
+            pnlInvGrid.Dock = DockStyle.Fill;
+            var barraInv = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 52,
+                BackColor = System.Drawing.Color.White,
+                Padding = new Padding(12, 9, 12, 8)
+            };
+            var btnAbrirAjuste = Estilos.TemaVisual.BotonAccion("+ Ajuste Manual de Inventario");
+            btnAbrirAjuste.Enabled = (rolActual != "Tecnico" && rolActual != "Recepcionista");
+            btnAbrirAjuste.Click += (s, e) => Estilos.TemaVisual.AbrirPanelEnModal(this, pnlInvTop, "Ajuste Manual de Inventario");
+            barraInv.Controls.Add(btnAbrirAjuste);
+            tpInventario.Controls.Add(barraInv);
+            pnlInvGrid.BringToFront();
         }
 
         private void FrmAjustes_Load(object sender, EventArgs e)

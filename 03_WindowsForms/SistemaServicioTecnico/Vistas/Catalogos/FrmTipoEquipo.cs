@@ -15,6 +15,12 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
         {
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            pnlFormulario.Visible = false;
+            var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nuevo Tipo");
+            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionado", false);
+            btnNuevo.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nuevo Tipo de Equipo"); };
+            btnEditar.Click += (s, e) => { if (_idSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Editar Tipo de Equipo"); };
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevo, btnEditar);
         }
 
         private void FrmTipoEquipo_Load(object sender, EventArgs e)

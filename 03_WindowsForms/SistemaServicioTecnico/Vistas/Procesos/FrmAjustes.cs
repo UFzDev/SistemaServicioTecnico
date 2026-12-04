@@ -12,15 +12,36 @@ namespace SistemaServicioTecnico.Vistas.Procesos
         private readonly VentaBLL _ventaBLL = new VentaBLL();
         private readonly int _idUsuarioActual;
 
-        public FrmAjustes() : this(1)
+        public FrmAjustes() : this(1, "Administrador")
         {
         }
 
-        public FrmAjustes(int idUsuarioActual)
+        public FrmAjustes(int idUsuarioActual) : this(idUsuarioActual, "Administrador")
+        {
+        }
+
+        public FrmAjustes(int idUsuarioActual, string rolActual)
         {
             _idUsuarioActual = idUsuarioActual;
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            if (rolActual == "Tecnico")
+            {
+                btnEntregarOrden.Enabled = false;
+                btnCancelarOrden.Enabled = false;
+                cboMetodoPago.Enabled = false;
+                btnAplicarAjuste.Enabled = false;
+                cboRefaccionAjuste.Enabled = false;
+                txtCantidadAjuste.ReadOnly = true;
+                txtMotivoAjuste.ReadOnly = true;
+            }
+            else if (rolActual == "Recepcionista")
+            {
+                btnAplicarAjuste.Enabled = false;
+                cboRefaccionAjuste.Enabled = false;
+                txtCantidadAjuste.ReadOnly = true;
+                txtMotivoAjuste.ReadOnly = true;
+            }
         }
 
         private void FrmAjustes_Load(object sender, EventArgs e)

@@ -12,6 +12,8 @@ namespace SistemaServicioTecnico.Vistas.Procesos
         private readonly RefaccionBLL _refaccionBLL = new RefaccionBLL();
         private readonly int _idUsuarioActual;
         private DataTable _dtVentas;
+        private Label _lblTotalVenta;
+        private Label _lblStockDisponible;
 
         public FrmVentas() : this(1)
         {
@@ -22,6 +24,41 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             _idUsuarioActual = idUsuarioActual;
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            txtPrecioUnitario.ReadOnly = true;
+            txtCantidad.TextChanged += (s, e) => ActualizarTotalEnVivo();
+
+            _lblTotalVenta = new Label
+            {
+                AutoSize = true,
+                Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold),
+                ForeColor = SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Primario,
+                Location = new System.Drawing.Point(btnRegistrar.Left, btnRegistrar.Top - 26),
+                Text = "Total a cobrar: $0.00"
+            };
+            pnlFormulario.Controls.Add(_lblTotalVenta);
+            _lblTotalVenta.BringToFront();
+
+            _lblStockDisponible = new Label
+            {
+                AutoSize = true,
+                Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold),
+                ForeColor = SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Texto,
+                Location = new System.Drawing.Point(btnRegistrar.Left + 215, btnRegistrar.Top - 24),
+                Text = "Stock: -"
+            };
+            pnlFormulario.Controls.Add(_lblStockDisponible);
+            _lblStockDisponible.BringToFront();
+        }
+
+        private void ActualizarTotalEnVivo()
+        {
+            int cant = 0;
+            decimal precio = 0m;
+            int.TryParse(txtCantidad.Text, out cant);
+            decimal.TryParse(txtPrecioUnitario.Text, out precio);
+            decimal total = (cant > 0 && precio > 0) ? cant * precio : 0m;
+            if (_lblTotalVenta != null)
+                _lblTotalVenta.Text = string.Format("Total a cobrar: {0:C2}", total);
         }
 
         private void FrmVentas_Load(object sender, EventArgs e)
@@ -46,11 +83,14 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             cboCliente.ValueMember = "IdCliente";
 
             DataTable dtRef = _refaccionBLL.ObtenerRefacciones();
+            if (!dtRef.Columns.Contains("DisplayStock"))
+                dtRef.Columns.Add("DisplayStock", typeof(string), "Nombre + ' (Stock: ' + Convert(Existencia, 'System.String') + ')'");
+
             DataView dvActivas = new DataView(dtRef);
             dvActivas.RowFilter = "Activo = true";
 
             cboRefaccion.DataSource = dvActivas;
-            cboRefaccion.DisplayMember = "Nombre";
+            cboRefaccion.DisplayMember = "DisplayStock";
             cboRefaccion.ValueMember = "IdRefaccion";
 
             DataTable dtMetodos = _ventaBLL.ObtenerMetodosPago();
@@ -73,6 +113,16 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             if (drv != null && drv.Row["PrecioVenta"] != DBNull.Value)
             {
                 txtPrecioUnitario.Text = Convert.ToDecimal(drv.Row["PrecioVenta"]).ToString("0.00");
+                int existencia = drv.Row["Existencia"] != DBNull.Value ? Convert.ToInt32(drv.Row["Existencia"]) : 0;
+                int minimo = drv.Row["StockMinimo"] != DBNull.Value ? Convert.ToInt32(drv.Row["StockMinimo"]) : 0;
+                if (_lblStockDisponible != null)
+                {
+                    _lblStockDisponible.Text = string.Format("Stock: {0} pzas", existencia);
+                    _lblStockDisponible.ForeColor = existencia <= minimo
+                        ? System.Drawing.Color.FromArgb(185, 48, 60)
+                        : SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Primario;
+                }
+                ActualizarTotalEnVivo();
             }
         }
 
@@ -124,6 +174,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
 
                 _ventaBLL.RegistrarVenta(idCliente, _idUsuarioActual, idRefaccion, cantidad, idMetodo);
 
+                CargarCombos();
                 CargarVentas();
                 Limpiar();
 

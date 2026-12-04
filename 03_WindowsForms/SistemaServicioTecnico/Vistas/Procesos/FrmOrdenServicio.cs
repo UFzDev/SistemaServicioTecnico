@@ -24,6 +24,31 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             _idUsuarioActual = idUsuarioActual;
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+
+            var panel = btnLimpiarOrden.Parent;
+            var btnRecepcionRapida = new Button
+            {
+                Name = "btnRecepcionRapida",
+                Text = "+ Recepción Rápida",
+                Size = new System.Drawing.Size(155, 30),
+                Location = new System.Drawing.Point(panel.Width - 175, 10),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right
+            };
+            btnRecepcionRapida.Click += (s, e) =>
+            {
+                using (var modal = new FrmRecepcionRapida(_idUsuarioActual))
+                {
+                    if (modal.ShowDialog(this) == DialogResult.OK)
+                    {
+                        InicializarCatalogos();
+                        CargarOrdenes();
+                        PrepararNuevaOrden();
+                    }
+                }
+            };
+            panel.Controls.Add(btnRecepcionRapida);
+            SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(panel);
+            btnRecepcionRapida.BringToFront();
         }
 
         private void FrmOrdenServicio_Load(object sender, EventArgs e)

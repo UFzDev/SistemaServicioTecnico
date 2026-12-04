@@ -12,15 +12,33 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
         private DataTable _dtRefacciones;
         private int _idSeleccionado = 0;
 
-        public FrmRefacciones() : this(1)
+        public FrmRefacciones() : this(1, "Administrador")
         {
         }
 
-        public FrmRefacciones(int idUsuarioActual)
+        public FrmRefacciones(int idUsuarioActual) : this(idUsuarioActual, "Administrador")
+        {
+        }
+
+        public FrmRefacciones(int idUsuarioActual, string rolActual)
         {
             _idUsuarioActual = idUsuarioActual;
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            if (rolActual == "Recepcionista" || rolActual == "Tecnico")
+            {
+                btnGuardar.Enabled = false;
+                btnLimpiar.Enabled = false;
+                cboCategoria.Enabled = false;
+                chkActivo.Enabled = false;
+                txtSKU.ReadOnly = true;
+                txtNombre.ReadOnly = true;
+                txtCosto.ReadOnly = true;
+                txtPrecioVenta.ReadOnly = true;
+                txtExistencia.ReadOnly = true;
+                txtStockMinimo.ReadOnly = true;
+                txtDescripcion.ReadOnly = true;
+            }
         }
 
         private void FrmRefacciones_Load(object sender, EventArgs e)

@@ -11,10 +11,25 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
         private DataTable _dtServicios;
         private int _idServicioSeleccionado = 0;
 
-        public FrmServicios()
+        public FrmServicios() : this("Administrador")
+        {
+        }
+
+        public FrmServicios(string rolActual)
         {
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            if (rolActual == "Recepcionista" || rolActual == "Tecnico")
+            {
+                btnGuardarServicio.Enabled = false;
+                btnLimpiarServicio.Enabled = false;
+                txtNombreServicio.ReadOnly = true;
+                txtDescripcion.ReadOnly = true;
+                txtPrecioBase.ReadOnly = true;
+                cboCategoria.Enabled = false;
+                chkServicioActivo.Enabled = false;
+                lblEstadoEdicion.Text = "(Modo: Solo consulta)";
+            }
         }
 
         private void FrmServicios_Load(object sender, EventArgs e)

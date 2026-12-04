@@ -93,6 +93,11 @@ namespace SistemaServicioTecnico.Vistas
             return _usuarioSesion != null ? _usuarioSesion.IdUsuario : 1;
         }
 
+        private string ObtenerRolActual()
+        {
+            return _usuarioSesion != null ? _usuarioSesion.Rol : "Administrador";
+        }
+
         private async void CargarResumenDashboard()
         {
             if (_dashboardInicio != null) await _dashboardInicio.ActualizarAsync();
@@ -229,19 +234,19 @@ namespace SistemaServicioTecnico.Vistas
         private void btnClientes_Click(object sender, EventArgs e)
         {
             SeleccionarBoton(btnClientes);
-            AbrirFormularioHijo(new FrmClientes(), "Gestión de Clientes y Equipos");
+            AbrirFormularioHijo(new FrmClientes(ObtenerRolActual()), "Gestión de Clientes y Equipos");
         }
 
         private void btnServicios_Click(object sender, EventArgs e)
         {
             SeleccionarBoton(btnServicios);
-            AbrirFormularioHijo(new FrmServicios(), "Catálogo de Servicios de Taller");
+            AbrirFormularioHijo(new FrmServicios(ObtenerRolActual()), "Catálogo de Servicios de Taller");
         }
 
         private void btnRefacciones_Click(object sender, EventArgs e)
         {
             SeleccionarBoton(btnRefacciones);
-            AbrirFormularioHijo(new FrmRefacciones(ObtenerIdUsuarioActual()), "Inventario y Refacciones");
+            AbrirFormularioHijo(new FrmRefacciones(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Inventario y Refacciones");
         }
 
         private void btnVentas_Click(object sender, EventArgs e)
@@ -265,7 +270,7 @@ namespace SistemaServicioTecnico.Vistas
         private void btnAjustes_Click(object sender, EventArgs e)
         {
             SeleccionarBoton(btnAjustes);
-            AbrirFormularioHijo(new FrmAjustes(ObtenerIdUsuarioActual()), "Operaciones de Taller y Ajustes");
+            AbrirFormularioHijo(new FrmAjustes(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Operaciones de Taller y Ajustes");
         }
 
         private void btnHistorial_Click(object sender, EventArgs e)

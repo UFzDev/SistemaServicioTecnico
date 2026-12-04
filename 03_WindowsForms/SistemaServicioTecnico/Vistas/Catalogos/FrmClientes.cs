@@ -12,10 +12,31 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
         private DataTable _dtEquipos;
         private int _idClienteSeleccionado = 0;
 
-        public FrmClientes()
+        public FrmClientes() : this("Administrador")
+        {
+        }
+
+        public FrmClientes(string rolActual)
         {
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            if (rolActual == "Tecnico")
+            {
+                btnGuardarCliente.Enabled = false;
+                btnLimpiarCliente.Enabled = false;
+                btnGuardarEquipo.Enabled = false;
+                chkClienteActivo.Enabled = false;
+                cboTipoEquipo.Enabled = false;
+                cboMarca.Enabled = false;
+                txtNombre.ReadOnly = true;
+                txtApellidos.ReadOnly = true;
+                txtTelefono.ReadOnly = true;
+                txtCorreo.ReadOnly = true;
+                txtDireccion.ReadOnly = true;
+                txtModelo.ReadOnly = true;
+                txtSerie.ReadOnly = true;
+                txtCaracteristicas.ReadOnly = true;
+            }
         }
 
         private void FrmClientes_Load(object sender, EventArgs e)

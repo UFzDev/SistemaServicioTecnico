@@ -43,12 +43,61 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             pnlFormulario.Visible = false;
             var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nueva Refacción");
             var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionada", false);
+            var btnAjustarStock = Estilos.TemaVisual.BotonAccion("Ajustar Stock", false);
             bool soloLectura = (rolActual == "Recepcionista" || rolActual == "Tecnico");
             btnNuevo.Enabled = !soloLectura;
             btnEditar.Enabled = !soloLectura;
+            btnAjustarStock.Enabled = !soloLectura;
             btnNuevo.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Refacción"); };
             btnEditar.Click += (s, e) => { if (_idSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Editar Refacción"); };
-            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevo, btnEditar);
+            btnAjustarStock.Click += BtnAjustarStock_Click;
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevo, btnEditar, btnAjustarStock);
+        }
+
+        private void BtnAjustarStock_Click(object sender, EventArgs e)
+        {
+            if (_idSeleccionado <= 0) return;
+            using (var modal = new Form())
+            {
+                modal.Text = "Ajustar Stock · " + txtNombre.Text;
+                modal.Size = new System.Drawing.Size(420, 235);
+                modal.StartPosition = FormStartPosition.CenterParent;
+                modal.FormBorderStyle = FormBorderStyle.FixedDialog;
+                modal.MaximizeBox = false;
+                modal.MinimizeBox = false;
+
+                var lblCant = new Label { Text = "Cantidad (+ entrada / - salida):", Location = new System.Drawing.Point(20, 18), AutoSize = true };
+                var txtCant = new TextBox { Location = new System.Drawing.Point(20, 40), Size = new System.Drawing.Size(360, 25) };
+                var lblMotivo = new Label { Text = "Motivo obligatorio:", Location = new System.Drawing.Point(20, 76), AutoSize = true };
+                var txtMotivo = new TextBox { Location = new System.Drawing.Point(20, 98), Size = new System.Drawing.Size(360, 25) };
+                var btnAplicar = new Button { Name = "btnAplicarStockRapido", Text = "Aplicar Ajuste", Location = new System.Drawing.Point(240, 142), Size = new System.Drawing.Size(140, 34) };
+
+                btnAplicar.Click += (s, ev) =>
+                {
+                    int cant;
+                    if (!int.TryParse(txtCant.Text, out cant) || cant == 0 || string.IsNullOrWhiteSpace(txtMotivo.Text))
+                    {
+                        MessageBox.Show("Ingrese una cantidad distinta de cero y un motivo.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    try
+                    {
+                        new OperacionesTallerBLL().AjustarInventario(_idSeleccionado, cant, _idUsuarioActual, txtMotivo.Text);
+                        int idActual = _idSeleccionado;
+                        CargarRefacciones();
+                        Estilos.TemaVisual.SeleccionarFilaPorId(dgvRefacciones, "IdRefaccion", idActual);
+                        modal.Close();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Error al ajustar stock: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                };
+
+                modal.Controls.AddRange(new Control[] { lblCant, txtCant, lblMotivo, txtMotivo, btnAplicar });
+                Estilos.TemaVisual.Aplicar(modal);
+                modal.ShowDialog(this);
+            }
         }
 
         private void FrmRefacciones_Load(object sender, EventArgs e)

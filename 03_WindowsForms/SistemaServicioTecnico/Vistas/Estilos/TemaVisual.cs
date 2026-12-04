@@ -23,18 +23,18 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 if (boton != null)
                 {
                     boton.FlatStyle = FlatStyle.Flat;
-                    boton.FlatAppearance.BorderSize = 1;
-                    boton.FlatAppearance.BorderColor = Borde;
+                    boton.FlatAppearance.BorderSize = 0;
                     boton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
                     boton.Cursor = Cursors.Hand;
                     boton.UseVisualStyleBackColor = false;
                     string nombre = boton.Name.ToLowerInvariant();
                     bool secundario = nombre.Contains("limpiar") || nombre.Contains("cancelar") || nombre.Contains("salir") || nombre.Contains("buscar") || nombre.Contains("actualizar");
-                    boton.BackColor = secundario ? Color.White : Primario;
+                    boton.BackColor = secundario ? Color.FromArgb(241, 245, 249) : Primario;
                     boton.ForeColor = secundario ? Texto : Color.White;
                     boton.FlatAppearance.MouseOverBackColor = secundario ? Suave : Color.FromArgb(13, 98, 92);
                     boton.FlatAppearance.MouseDownBackColor = secundario ? Borde : Color.FromArgb(10, 79, 74);
                     if (nombre.Contains("eliminar")) { boton.BackColor = Color.FromArgb(185, 48, 60); boton.ForeColor = Color.White; }
+                    AplicarBordesRedondeados(boton, 8);
                 }
                 else if (c is TextBox)
                 {
@@ -134,10 +134,42 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 UseVisualStyleBackColor = false,
                 Margin = new Padding(0, 0, 10, 0)
             };
-            btn.FlatAppearance.BorderSize = 1;
-            btn.FlatAppearance.BorderColor = primario ? Primario : Borde;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.BackColor = primario ? Primario : Color.FromArgb(241, 245, 249);
             btn.FlatAppearance.MouseOverBackColor = primario ? Color.FromArgb(13, 98, 92) : Suave;
+            AplicarBordesRedondeados(btn, 8);
             return btn;
+        }
+
+        public static GraphicsPath CrearRutaRedondeada(Rectangle rect, int radio)
+        {
+            var path = new GraphicsPath();
+            int d = radio * 2;
+            path.AddArc(rect.X, rect.Y, d, d, 180, 90);
+            path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
+            path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+            path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        public static void AplicarBordesRedondeados(Control control, int radio)
+        {
+            if (control == null) return;
+            Action actualizar = () =>
+            {
+                if (control.Width > radio * 2 && control.Height > radio * 2)
+                {
+                    using (var ruta = CrearRutaRedondeada(new Rectangle(0, 0, control.Width, control.Height), radio))
+                    {
+                        var anterior = control.Region;
+                        control.Region = new Region(ruta);
+                        if (anterior != null) anterior.Dispose();
+                    }
+                }
+            };
+            actualizar();
+            control.SizeChanged += (s, e) => actualizar();
         }
 
         public static void CrearBarraAcciones(Form vista, Control panelTabla, params Button[] botones)
@@ -231,10 +263,12 @@ namespace SistemaServicioTecnico.Vistas.Estilos
         {
             base.OnPaint(e);
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var lapiz = new Pen(resaltado ? TemaVisual.Primario : TemaVisual.Borde, resaltado ? 2 : 1))
-                e.Graphics.DrawRectangle(lapiz, 0, 0, Width - 1, Height - 1);
+            var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (var ruta = TemaVisual.CrearRutaRedondeada(rect, 12))
+            using (var lapiz = new Pen(resaltado ? TemaVisual.Primario : TemaVisual.Borde, resaltado ? 1.5f : 1f))
+                e.Graphics.DrawPath(lapiz, ruta);
             if (Acento != Color.Empty)
-                using (var pincel = new SolidBrush(Acento)) e.Graphics.FillRectangle(pincel, 0, 0, 4, Height);
+                using (var pincel = new SolidBrush(Acento)) e.Graphics.FillRectangle(pincel, 0, 12, 4, Math.Max(0, Height - 24));
         }
     }
 }

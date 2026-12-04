@@ -82,7 +82,6 @@ namespace SistemaServicioTecnico.Vistas
                 boton.Size = new Size(202,38);
                 boton.Margin = new Padding(0,0,0,2);
                 boton.Padding = new Padding(26,0,0,0);
-                Estilos.TemaVisual.AplicarBordesRedondeados(boton, 8);
                 grupo.Controls.Add(boton);
             }
             menu.Controls.Add(cabecera);
@@ -125,7 +124,6 @@ namespace SistemaServicioTecnico.Vistas
                 boton.FlatAppearance.MouseDownBackColor = Estilos.TemaVisual.Primario;
                 boton.Font = new Font("Segoe UI", 10F);
                 boton.Padding = new Padding(22, 0, 0, 0);
-                Estilos.TemaVisual.AplicarBordesRedondeados(boton, 8);
             }
             lblTituloVista.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
             lblTituloVista.Text = "Inicio / Resumen del taller";

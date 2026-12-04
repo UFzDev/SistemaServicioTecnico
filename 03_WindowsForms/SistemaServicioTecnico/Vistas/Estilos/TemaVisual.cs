@@ -23,18 +23,18 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 if (boton != null)
                 {
                     boton.FlatStyle = FlatStyle.Flat;
-                    boton.FlatAppearance.BorderSize = 0;
                     boton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
                     boton.Cursor = Cursors.Hand;
                     boton.UseVisualStyleBackColor = false;
                     string nombre = boton.Name.ToLowerInvariant();
                     bool secundario = nombre.Contains("limpiar") || nombre.Contains("cancelar") || nombre.Contains("salir") || nombre.Contains("buscar") || nombre.Contains("actualizar");
-                    boton.BackColor = secundario ? Color.FromArgb(241, 245, 249) : Primario;
+                    boton.FlatAppearance.BorderSize = secundario ? 1 : 0;
+                    boton.FlatAppearance.BorderColor = Borde;
+                    boton.BackColor = secundario ? Color.White : Primario;
                     boton.ForeColor = secundario ? Texto : Color.White;
                     boton.FlatAppearance.MouseOverBackColor = secundario ? Suave : Color.FromArgb(13, 98, 92);
                     boton.FlatAppearance.MouseDownBackColor = secundario ? Borde : Color.FromArgb(10, 79, 74);
                     if (nombre.Contains("eliminar")) { boton.BackColor = Color.FromArgb(185, 48, 60); boton.ForeColor = Color.White; }
-                    AplicarBordesRedondeados(boton, 8);
                 }
                 else if (c is TextBox)
                 {
@@ -134,10 +134,10 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 UseVisualStyleBackColor = false,
                 Margin = new Padding(0, 0, 10, 0)
             };
-            btn.FlatAppearance.BorderSize = 0;
-            btn.BackColor = primario ? Primario : Color.FromArgb(241, 245, 249);
+            btn.FlatAppearance.BorderSize = primario ? 0 : 1;
+            btn.FlatAppearance.BorderColor = Borde;
+            btn.BackColor = primario ? Primario : Color.White;
             btn.FlatAppearance.MouseOverBackColor = primario ? Color.FromArgb(13, 98, 92) : Suave;
-            AplicarBordesRedondeados(btn, 8);
             return btn;
         }
 
@@ -211,12 +211,20 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 modal.FormBorderStyle = FormBorderStyle.FixedDialog;
                 modal.MaximizeBox = false;
                 modal.MinimizeBox = false;
-                modal.BackColor = Color.White;
-                modal.ClientSize = new Size(Math.Max(sizeOriginal.Width + 24, 520), Math.Max(sizeOriginal.Height + 24, 240));
+                modal.BackColor = Fondo;
+                modal.Padding = new Padding(18);
+                modal.ClientSize = new Size(Math.Max(sizeOriginal.Width + 36, 540), Math.Max(sizeOriginal.Height + 92, 300));
+
+                var header = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.White, Padding = new Padding(14, 0, 14, 0) };
+                header.Controls.Add(new Label { Text = titulo, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 11.5F, FontStyle.Bold), ForeColor = Texto });
+                header.Paint += (s, e) => { using (var pen = new Pen(Borde)) e.Graphics.DrawLine(pen, 0, header.Height - 1, header.Width, header.Height - 1); };
 
                 panelContenido.Dock = DockStyle.Fill;
+                panelContenido.BackColor = Color.White;
                 panelContenido.Visible = true;
                 modal.Controls.Add(panelContenido);
+                modal.Controls.Add(header);
+                panelContenido.BringToFront();
 
                 modal.ShowDialog(propietario);
 
@@ -262,13 +270,8 @@ namespace SistemaServicioTecnico.Vistas.Estilos
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var rect = new Rectangle(0, 0, Width - 1, Height - 1);
-            using (var ruta = TemaVisual.CrearRutaRedondeada(rect, 12))
-            using (var lapiz = new Pen(resaltado ? TemaVisual.Primario : TemaVisual.Borde, resaltado ? 1.5f : 1f))
-                e.Graphics.DrawPath(lapiz, ruta);
-            if (Acento != Color.Empty)
-                using (var pincel = new SolidBrush(Acento)) e.Graphics.FillRectangle(pincel, 0, 12, 4, Math.Max(0, Height - 24));
+            using (var lapiz = new Pen(resaltado ? TemaVisual.Primario : TemaVisual.Borde, 1))
+                e.Graphics.DrawRectangle(lapiz, 0, 0, Width - 1, Height - 1);
         }
     }
 }

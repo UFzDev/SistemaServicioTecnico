@@ -25,16 +25,12 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
 
-            var panel = btnLimpiarOrden.Parent;
-            var btnRecepcionRapida = new Button
-            {
-                Name = "btnRecepcionRapida",
-                Text = "+ Recepción Rápida",
-                Size = new System.Drawing.Size(155, 30),
-                Location = new System.Drawing.Point(panel.Width - 175, 10),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
-            btnRecepcionRapida.Click += (s, e) =>
+            pnlCapturaOrden.Visible = false;
+            var btnRapida = Estilos.TemaVisual.BotonAccion("+ Recepción Rápida");
+            var btnNueva = Estilos.TemaVisual.BotonAccion("+ Nueva Orden", false);
+            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar / Actualizar Orden", false);
+
+            btnRapida.Click += (s, e) =>
             {
                 using (var modal = new FrmRecepcionRapida(_idUsuarioActual))
                 {
@@ -46,9 +42,10 @@ namespace SistemaServicioTecnico.Vistas.Procesos
                     }
                 }
             };
-            panel.Controls.Add(btnRecepcionRapida);
-            SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(panel);
-            btnRecepcionRapida.BringToFront();
+            btnNueva.Click += (s, e) => { PrepararNuevaOrden(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlCapturaOrden, "Nueva Orden de Servicio"); };
+            btnEditar.Click += (s, e) => { if (_idOrdenSeleccionada > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlCapturaOrden, "Actualizar Orden " + _folioSeleccionado); };
+
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListadoOrdenes, btnRapida, btnNueva, btnEditar);
         }
 
         private void FrmOrdenServicio_Load(object sender, EventArgs e)

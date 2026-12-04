@@ -39,6 +39,16 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                 txtStockMinimo.ReadOnly = true;
                 txtDescripcion.ReadOnly = true;
             }
+
+            pnlFormulario.Visible = false;
+            var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nueva Refacción");
+            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionada", false);
+            bool soloLectura = (rolActual == "Recepcionista" || rolActual == "Tecnico");
+            btnNuevo.Enabled = !soloLectura;
+            btnEditar.Enabled = !soloLectura;
+            btnNuevo.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Refacción"); };
+            btnEditar.Click += (s, e) => { if (_idSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Editar Refacción"); };
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevo, btnEditar);
         }
 
         private void FrmRefacciones_Load(object sender, EventArgs e)

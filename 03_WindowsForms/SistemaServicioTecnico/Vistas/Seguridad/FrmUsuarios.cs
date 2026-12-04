@@ -15,6 +15,12 @@ namespace SistemaServicioTecnico.Vistas.Seguridad
         {
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            pnlFormulario.Visible = false;
+            var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nuevo Usuario");
+            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionado", false);
+            btnNuevo.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nuevo Usuario"); };
+            btnEditar.Click += (s, e) => { if (_idSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Editar Usuario"); };
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevo, btnEditar);
         }
 
         private void FrmUsuarios_Load(object sender, EventArgs e)

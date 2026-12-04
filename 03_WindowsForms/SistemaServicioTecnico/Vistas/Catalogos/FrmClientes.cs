@@ -37,6 +37,20 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                 txtSerie.ReadOnly = true;
                 txtCaracteristicas.ReadOnly = true;
             }
+
+            pnlFormularioCliente.Visible = false;
+            pnlFormularioEquipo.Visible = false;
+            var btnNuevoCli = Estilos.TemaVisual.BotonAccion("+ Nuevo Cliente");
+            var btnEditarCli = Estilos.TemaVisual.BotonAccion("Editar Cliente", false);
+            var btnNuevoEq = Estilos.TemaVisual.BotonAccion("+ Agregar Equipo", false);
+            bool soloLectura = (rolActual == "Tecnico");
+            btnNuevoCli.Enabled = !soloLectura;
+            btnEditarCli.Enabled = !soloLectura;
+            btnNuevoEq.Enabled = !soloLectura;
+            btnNuevoCli.Click += (s, e) => { btnLimpiarCliente_Click(null, EventArgs.Empty); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormularioCliente, "Nuevo Cliente"); };
+            btnEditarCli.Click += (s, e) => { if (_idClienteSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormularioCliente, "Editar Cliente"); };
+            btnNuevoEq.Click += (s, e) => { if (_idClienteSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormularioEquipo, "Agregar Equipo a Cliente"); };
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlTablas, btnNuevoCli, btnEditarCli, btnNuevoEq);
         }
 
         private void FrmClientes_Load(object sender, EventArgs e)

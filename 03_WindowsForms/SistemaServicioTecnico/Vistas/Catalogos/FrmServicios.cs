@@ -30,6 +30,16 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                 chkServicioActivo.Enabled = false;
                 lblEstadoEdicion.Text = "(Modo: Solo consulta)";
             }
+
+            pnlFormularioServicio.Visible = false;
+            var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nuevo Servicio");
+            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionado", false);
+            bool soloLectura = (rolActual == "Recepcionista" || rolActual == "Tecnico");
+            btnNuevo.Enabled = !soloLectura;
+            btnEditar.Enabled = !soloLectura;
+            btnNuevo.Click += (s, e) => { LimpiarFormulario(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormularioServicio, "Nuevo Servicio"); };
+            btnEditar.Click += (s, e) => { if (_idServicioSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormularioServicio, "Editar Servicio"); };
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListadoServicios, btnNuevo, btnEditar);
         }
 
         private void FrmServicios_Load(object sender, EventArgs e)

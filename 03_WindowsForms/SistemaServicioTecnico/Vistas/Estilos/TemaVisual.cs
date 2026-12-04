@@ -116,6 +116,86 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 }
             }
         }
+
+        public static Button BotonAccion(string texto, bool primario = true)
+        {
+            var btn = new Button
+            {
+                Text = texto,
+                AutoSize = true,
+                MinimumSize = new Size(130, 34),
+                Height = 34,
+                Padding = new Padding(12, 0, 12, 0),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                BackColor = primario ? Primario : Color.White,
+                ForeColor = primario ? Color.White : Texto,
+                UseVisualStyleBackColor = false,
+                Margin = new Padding(0, 0, 10, 0)
+            };
+            btn.FlatAppearance.BorderSize = 1;
+            btn.FlatAppearance.BorderColor = primario ? Primario : Borde;
+            btn.FlatAppearance.MouseOverBackColor = primario ? Color.FromArgb(13, 98, 92) : Suave;
+            return btn;
+        }
+
+        public static void CrearBarraAcciones(Form vista, Control panelTabla, params Button[] botones)
+        {
+            var barra = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 54,
+                BackColor = Color.White,
+                Padding = new Padding(16, 10, 16, 8),
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false
+            };
+            barra.Paint += (s, e) =>
+            {
+                using (var pen = new Pen(Borde))
+                    e.Graphics.DrawLine(pen, 0, barra.Height - 1, barra.Width, barra.Height - 1);
+            };
+            foreach (var b in botones)
+                if (b != null) barra.Controls.Add(b);
+
+            panelTabla.Dock = DockStyle.Fill;
+            vista.Controls.Add(barra);
+            panelTabla.BringToFront();
+        }
+
+        public static void AbrirPanelEnModal(Form propietario, Panel panelContenido, string titulo)
+        {
+            if (panelContenido == null) return;
+            var padreOriginal = panelContenido.Parent;
+            var dockOriginal = panelContenido.Dock;
+            var locOriginal = panelContenido.Location;
+            var sizeOriginal = panelContenido.Size;
+
+            using (var modal = new Form())
+            {
+                modal.Text = titulo;
+                modal.StartPosition = FormStartPosition.CenterParent;
+                modal.FormBorderStyle = FormBorderStyle.FixedDialog;
+                modal.MaximizeBox = false;
+                modal.MinimizeBox = false;
+                modal.BackColor = Color.White;
+                modal.ClientSize = new Size(Math.Max(sizeOriginal.Width + 24, 520), Math.Max(sizeOriginal.Height + 24, 240));
+
+                panelContenido.Dock = DockStyle.Fill;
+                panelContenido.Visible = true;
+                modal.Controls.Add(panelContenido);
+
+                modal.ShowDialog(propietario);
+
+                modal.Controls.Remove(panelContenido);
+                panelContenido.Visible = false;
+                panelContenido.Dock = dockOriginal;
+                panelContenido.Location = locOriginal;
+                panelContenido.Size = sizeOriginal;
+                if (padreOriginal != null) padreOriginal.Controls.Add(panelContenido);
+            }
+        }
     }
 
     public class TarjetaPanel : Panel

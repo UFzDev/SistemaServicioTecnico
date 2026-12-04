@@ -48,6 +48,11 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             };
             pnlFormulario.Controls.Add(_lblStockDisponible);
             _lblStockDisponible.BringToFront();
+
+            pnlFormulario.Visible = false;
+            var btnNuevaVenta = Estilos.TemaVisual.BotonAccion("+ Nueva Venta en Mostrador");
+            btnNuevaVenta.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Venta en Mostrador"); };
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevaVenta);
         }
 
         private void ActualizarTotalEnVivo()

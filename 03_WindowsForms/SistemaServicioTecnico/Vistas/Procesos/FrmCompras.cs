@@ -22,6 +22,13 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             _idUsuarioActual = idUsuarioActual;
             InitializeComponent();
             SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            pnlProveedor.Visible = false;
+            pnlCompra.Visible = false;
+            var btnNuevoProv = Estilos.TemaVisual.BotonAccion("+ Nuevo Proveedor", false);
+            var btnNuevaCompra = Estilos.TemaVisual.BotonAccion("+ Registrar Compra");
+            btnNuevoProv.Click += (s, e) => Estilos.TemaVisual.AbrirPanelEnModal(this, pnlProveedor, "Nuevo Proveedor");
+            btnNuevaCompra.Click += (s, e) => Estilos.TemaVisual.AbrirPanelEnModal(this, pnlCompra, "Registrar Compra a Proveedor");
+            Estilos.TemaVisual.CrearBarraAcciones(this, pnlTablas, btnNuevaCompra, btnNuevoProv);
         }
 
         private void FrmCompras_Load(object sender, EventArgs e)

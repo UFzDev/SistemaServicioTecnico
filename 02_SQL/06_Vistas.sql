@@ -17,7 +17,7 @@ AS
 SELECT 
     o.IdOrdenServicio,
     o.Folio,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     c.Telefono,
     te.Nombre AS TipoDispositivo,
     m.Nombre + ' ' + eq.Modelo AS Dispositivo,
@@ -80,7 +80,7 @@ CREATE VIEW dbo.vw_ExpedienteCliente
 AS
 SELECT 
     c.IdCliente,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     c.Telefono,
     c.Correo,
     c.Direccion,
@@ -107,7 +107,7 @@ AS
 SELECT 
     o.IdOrdenServicio,
     o.Folio,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     c.Telefono,
     m.Nombre + ' ' + eq.Modelo AS Dispositivo,
     eq.NumeroSerie,
@@ -159,7 +159,7 @@ SELECT
     v.IdVentaRefaccion,
     v.Folio,
     v.FechaVenta,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     (SELECT u.NombreUsuario FROM dbo.Usuario u WHERE u.IdUsuario = v.IdUsuario) AS Vendedor,
     v.Estado,
     (SELECT COUNT(*) FROM dbo.DetalleVenta dv WHERE dv.IdVentaRefaccion = v.IdVentaRefaccion) AS PartidasVendidas,

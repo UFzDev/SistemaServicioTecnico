@@ -145,6 +145,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             txtFolio.Text = _ventaBLL.ObtenerSiguienteFolio();
             txtCantidad.Text = "1";
             txtObservaciones.Clear();
+            ActualizarTotalEnVivo();
         }
 
         private void btnLimpiar_Click(object sender, EventArgs e)

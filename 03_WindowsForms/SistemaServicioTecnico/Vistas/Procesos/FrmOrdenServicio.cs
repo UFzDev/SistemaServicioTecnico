@@ -15,11 +15,15 @@ namespace SistemaServicioTecnico.Vistas.Procesos
         private int _idOrdenSeleccionada = 0;
         private string _folioSeleccionado = null;
 
-        public FrmOrdenServicio() : this(1)
+        public FrmOrdenServicio() : this(1, "Administrador")
         {
         }
 
-        public FrmOrdenServicio(int idUsuarioActual)
+        public FrmOrdenServicio(int idUsuarioActual) : this(idUsuarioActual, "Administrador")
+        {
+        }
+
+        public FrmOrdenServicio(int idUsuarioActual, string rolActual)
         {
             _idUsuarioActual = idUsuarioActual;
             InitializeComponent();
@@ -29,6 +33,13 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             var btnRapida = Estilos.TemaVisual.BotonAccion("+ Recepción Rápida");
             var btnNueva = Estilos.TemaVisual.BotonAccion("+ Nueva Orden", false);
             var btnEditar = Estilos.TemaVisual.BotonAccion("Editar / Actualizar Orden", false);
+
+            if (rolActual == "Tecnico")
+            {
+                btnRapida.Enabled = false;
+                btnNueva.Enabled = false;
+                btnRegistrarOrden.Enabled = false;
+            }
 
             btnRapida.Click += (s, e) =>
             {

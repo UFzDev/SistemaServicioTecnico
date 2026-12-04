@@ -228,7 +228,7 @@ namespace SistemaServicioTecnico.Vistas
         private void btnOrdenes_Click(object sender, EventArgs e)
         {
             SeleccionarBoton(btnOrdenes);
-            AbrirFormularioHijo(new FrmOrdenServicio(ObtenerIdUsuarioActual()), "Gestión de Órdenes de Servicio");
+            AbrirFormularioHijo(new FrmOrdenServicio(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Gestión de Órdenes de Servicio");
         }
 
         private void btnClientes_Click(object sender, EventArgs e)

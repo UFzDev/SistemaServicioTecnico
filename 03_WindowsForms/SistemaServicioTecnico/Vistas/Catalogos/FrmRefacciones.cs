@@ -2,30 +2,52 @@
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
+using SistemaServicioTecnico.Entidades;
+using SistemaServicioTecnico.Vistas.Estilos;
 
 namespace SistemaServicioTecnico.Vistas.Catalogos
 {
     public partial class FrmRefacciones : Form
     {
         private readonly RefaccionBLL _refaccionBLL = new RefaccionBLL();
-        private readonly int _idUsuarioActual;
+        private readonly bool _soloLectura;
         private DataTable _dtRefacciones;
         private int _idSeleccionado = 0;
+        private Button _btnNuevo;
+        private Button _btnEditar;
+        private Button _btnAjustarStock;
 
-        public FrmRefacciones() : this(1, "Administrador")
+        public FrmRefacciones() : this(
+            AutorizacionBLL.ValidarSesionActiva().IdUsuario,
+            AutorizacionBLL.ValidarSesionActiva().Rol)
         {
         }
 
-        public FrmRefacciones(int idUsuarioActual) : this(idUsuarioActual, "Administrador")
+        public FrmRefacciones(int idUsuarioActual) : this(
+            idUsuarioActual,
+            AutorizacionBLL.ValidarSesionActiva().Rol)
         {
         }
 
         public FrmRefacciones(int idUsuarioActual, string rolActual)
         {
-            _idUsuarioActual = idUsuarioActual;
+            AutorizacionBLL.ValidarRol(AutorizacionBLL.RolesTodos);
+            _soloLectura = !AutorizacionBLL.TieneAlgunRol(AutorizacionBLL.RolAdministrador, AutorizacionBLL.RolSupervisor);
+
             InitializeComponent();
-            SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
-            if (rolActual == "Recepcionista" || rolActual == "Tecnico")
+            TemaVisual.Aplicar(this);
+            UiHelpers.ConfigurarGridSoloLectura(dgvRefacciones);
+            UiHelpers.AplicarMaxLengths(
+                Tuple.Create(txtSKU, 60),
+                Tuple.Create(txtNombre, 160),
+                Tuple.Create(txtDescripcion, 500),
+                Tuple.Create(txtCosto, 18),
+                Tuple.Create(txtPrecioVenta, 18),
+                Tuple.Create(txtExistencia, 7),
+                Tuple.Create(txtStockMinimo, 7),
+                Tuple.Create(txtBuscar, 100));
+
+            if (_soloLectura)
             {
                 btnGuardar.Enabled = false;
                 btnLimpiar.Enabled = false;
@@ -41,72 +63,111 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             }
 
             pnlFormulario.Visible = false;
-            var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nueva Refacción");
-            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionada", false);
-            var btnAjustarStock = Estilos.TemaVisual.BotonAccion("Ajustar Stock", false);
-            bool soloLectura = (rolActual == "Recepcionista" || rolActual == "Tecnico");
-            btnNuevo.Enabled = !soloLectura;
-            btnEditar.Enabled = !soloLectura;
-            btnAjustarStock.Enabled = !soloLectura;
-            btnNuevo.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Refacción"); };
-            btnEditar.Click += (s, e) => { if (_idSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Editar Refacción"); };
-            btnAjustarStock.Click += BtnAjustarStock_Click;
-            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevo, btnEditar, btnAjustarStock);
+            _btnNuevo = TemaVisual.BotonAccion("+ Nueva Refacción");
+            _btnEditar = TemaVisual.BotonAccion("Editar Seleccionada", false);
+            _btnAjustarStock = TemaVisual.BotonAccion("Ajustar Stock", false);
+
+            _btnNuevo.Enabled = !_soloLectura;
+            _btnEditar.Enabled = !_soloLectura;
+            _btnAjustarStock.Enabled = !_soloLectura;
+
+            _btnNuevo.Click += (s, e) =>
+            {
+                if (_soloLectura) return;
+                Limpiar();
+                txtExistencia.ReadOnly = false;
+                btnLimpiar.Visible = true;
+                if (TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Refacción", btnGuardar) != DialogResult.OK)
+                {
+                    SincronizarDesdeFilaActual();
+                }
+            };
+
+            _btnEditar.Click += (s, e) =>
+            {
+                if (_soloLectura || _idSeleccionado <= 0) return;
+                SincronizarDesdeFilaActual();
+                txtExistencia.ReadOnly = true;
+                btnLimpiar.Visible = false;
+                if (TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Editar Refacción", btnGuardar) != DialogResult.OK)
+                {
+                    SincronizarDesdeFilaActual();
+                }
+            };
+
+            _btnAjustarStock.Click += BtnAjustarStock_Click;
+            TemaVisual.CrearBarraAcciones(this, pnlListado, _btnNuevo, _btnEditar, _btnAjustarStock);
         }
 
         private void BtnAjustarStock_Click(object sender, EventArgs e)
         {
-            if (_idSeleccionado <= 0) return;
+            if (_soloLectura || _idSeleccionado <= 0) return;
+
             using (var modal = new Form())
             {
                 modal.Text = "Ajustar Stock · " + txtNombre.Text;
-                modal.Size = new System.Drawing.Size(420, 235);
+                modal.ClientSize = new System.Drawing.Size(400, 195);
                 modal.StartPosition = FormStartPosition.CenterParent;
                 modal.FormBorderStyle = FormBorderStyle.FixedDialog;
                 modal.MaximizeBox = false;
                 modal.MinimizeBox = false;
 
                 var lblCant = new Label { Text = "Cantidad (+ entrada / - salida):", Location = new System.Drawing.Point(20, 18), AutoSize = true };
-                var txtCant = new TextBox { Location = new System.Drawing.Point(20, 40), Size = new System.Drawing.Size(360, 25) };
+                var txtCant = new TextBox { Location = new System.Drawing.Point(20, 40), Size = new System.Drawing.Size(360, 25), MaxLength = 7 };
                 var lblMotivo = new Label { Text = "Motivo obligatorio:", Location = new System.Drawing.Point(20, 76), AutoSize = true };
-                var txtMotivo = new TextBox { Location = new System.Drawing.Point(20, 98), Size = new System.Drawing.Size(360, 25) };
-                var btnAplicar = new Button { Name = "btnAplicarStockRapido", Text = "Aplicar Ajuste", Location = new System.Drawing.Point(240, 142), Size = new System.Drawing.Size(140, 34) };
+                var txtMotivo = new TextBox { Location = new System.Drawing.Point(20, 98), Size = new System.Drawing.Size(360, 25), MaxLength = 300 };
+                var btnAplicar = new Button { Name = "btnAplicarStockRapido", Text = "Aplicar Ajuste", Location = new System.Drawing.Point(130, 142), Size = new System.Drawing.Size(140, 34) };
+                var btnCancelar = new Button { Name = "btnCancelarStockRapido", Text = "Cancelar", Location = new System.Drawing.Point(280, 142), Size = new System.Drawing.Size(100, 34) };
 
                 btnAplicar.Click += (s, ev) =>
                 {
-                    int cant;
-                    if (!int.TryParse(txtCant.Text, out cant) || cant == 0 || string.IsNullOrWhiteSpace(txtMotivo.Text))
+                    UiHelpers.EjecutarSinReentrada(btnAplicar, () =>
                     {
-                        MessageBox.Show("Ingrese una cantidad distinta de cero y un motivo.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    try
-                    {
-                        new OperacionesTallerBLL().AjustarInventario(_idSeleccionado, cant, _idUsuarioActual, txtMotivo.Text);
-                        int idActual = _idSeleccionado;
-                        CargarRefacciones();
-                        Estilos.TemaVisual.SeleccionarFilaPorId(dgvRefacciones, "IdRefaccion", idActual);
-                        modal.Close();
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("Error al ajustar stock: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
+                        int cant;
+                        if (!UiHelpers.IntentarParsearEntero(txtCant.Text, out cant) || cant == 0 || string.IsNullOrWhiteSpace(txtMotivo.Text))
+                        {
+                            MessageBox.Show("Ingrese una cantidad entera distinta de cero y un motivo obligatorio.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            return;
+                        }
+                        try
+                        {
+                            new OperacionesTallerBLL().AjustarInventario(_idSeleccionado, cant, txtMotivo.Text);
+                            int idActual = _idSeleccionado;
+                            CargarRefacciones();
+                            TemaVisual.SeleccionarFilaPorId(dgvRefacciones, "IdRefaccion", idActual);
+                            modal.DialogResult = DialogResult.OK;
+                            modal.Close();
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show("Error al ajustar stock: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        }
+                    });
                 };
 
-                modal.Controls.AddRange(new Control[] { lblCant, txtCant, lblMotivo, txtMotivo, btnAplicar });
-                Estilos.TemaVisual.Aplicar(modal);
+                btnCancelar.Click += (s, ev) => { modal.DialogResult = DialogResult.Cancel; modal.Close(); };
+
+                modal.Controls.AddRange(new Control[] { lblCant, txtCant, lblMotivo, txtMotivo, btnAplicar, btnCancelar });
+                modal.AcceptButton = btnAplicar;
+                modal.CancelButton = btnCancelar;
+                TemaVisual.Aplicar(modal);
                 modal.ShowDialog(this);
             }
         }
 
         private void FrmRefacciones_Load(object sender, EventArgs e)
         {
+            if (!UiHelpers.ValidarAccesoFormulario(this, AutorizacionBLL.RolesTodos))
+                return;
+
             try
             {
                 CargarCategorias();
                 CargarRefacciones();
-                Limpiar();
+                if (_dtRefacciones == null || _dtRefacciones.Rows.Count == 0)
+                    Limpiar();
+                else
+                    SincronizarDesdeFilaActual();
             }
             catch (Exception ex)
             {
@@ -148,9 +209,16 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                 dgvRefacciones.Columns["PrecioVenta"].DefaultCellStyle.Format = "C2";
             }
             if (dgvRefacciones.Columns["StockMinimo"] != null) dgvRefacciones.Columns["StockMinimo"].HeaderText = "Mínimo";
+
+            Filtro_Changed(null, EventArgs.Empty);
         }
 
         private void dgvRefacciones_SelectionChanged(object sender, EventArgs e)
+        {
+            SincronizarDesdeFilaActual();
+        }
+
+        private void SincronizarDesdeFilaActual()
         {
             DataRowView rowView = dgvRefacciones.CurrentRow != null ? dgvRefacciones.CurrentRow.DataBoundItem as DataRowView : null;
             if (rowView != null)
@@ -163,12 +231,21 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                     cboCategoria.SelectedValue = Convert.ToInt32(fila["IdCategoriaRefaccion"]);
                 }
                 txtNombre.Text = fila["Nombre"].ToString();
-                txtCosto.Text = Convert.ToDecimal(fila["Costo"]).ToString("0.00");
-                txtPrecioVenta.Text = Convert.ToDecimal(fila["PrecioVenta"]).ToString("0.00");
+                txtCosto.Text = UiHelpers.FormatearDecimalInvariante(Convert.ToDecimal(fila["Costo"]));
+                txtPrecioVenta.Text = UiHelpers.FormatearDecimalInvariante(Convert.ToDecimal(fila["PrecioVenta"]));
                 txtExistencia.Text = fila["Existencia"].ToString();
                 txtStockMinimo.Text = fila["StockMinimo"].ToString();
                 txtDescripcion.Text = fila["Descripcion"].ToString();
                 chkActivo.Checked = Convert.ToBoolean(fila["Activo"]);
+
+                _btnEditar.Enabled = !_soloLectura;
+                _btnAjustarStock.Enabled = !_soloLectura;
+            }
+            else
+            {
+                _idSeleccionado = 0;
+                _btnEditar.Enabled = false;
+                _btnAjustarStock.Enabled = false;
             }
         }
 
@@ -176,7 +253,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
         {
             if (_dtRefacciones == null) return;
 
-            string texto = txtBuscar.Text.Trim().Replace("'", "''");
+            string texto = UiHelpers.EscaparLikeRowFilter(txtBuscar.Text.Trim());
             string cat = cboFiltroCategoria.Text;
 
             string filtro = "";
@@ -186,7 +263,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             if (!string.IsNullOrEmpty(cat) && cat != "Todas las Categorías")
             {
                 if (!string.IsNullOrEmpty(filtro)) filtro += " AND ";
-                filtro += string.Format("Categoria = '{0}'", cat.Replace("'", "''"));
+                filtro += string.Format("Categoria = '{0}'", UiHelpers.EscaparIgualRowFilter(cat));
             }
 
             _dtRefacciones.DefaultView.RowFilter = filtro;
@@ -203,7 +280,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             txtStockMinimo.Text = "0";
             txtDescripcion.Clear();
             chkActivo.Checked = true;
-            txtNombre.Focus();
+            txtSKU.Focus();
         }
 
         private void btnLimpiar_Click(object sender, EventArgs e)
@@ -213,58 +290,90 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
 
         private void btnGuardar_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtSKU.Text) || string.IsNullOrWhiteSpace(txtNombre.Text))
+            UiHelpers.EjecutarSinReentrada(btnGuardar, () =>
             {
-                MessageBox.Show("El SKU y el Nombre de la refacción son obligatorios.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+                if (_soloLectura) return;
+                if (string.IsNullOrWhiteSpace(txtSKU.Text) || string.IsNullOrWhiteSpace(txtNombre.Text))
+                {
+                    MessageBox.Show("El SKU y el Nombre de la refacción son obligatorios.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
-            if (cboCategoria.SelectedValue == null)
-            {
-                MessageBox.Show("Seleccione una categoría.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+                if (cboCategoria.SelectedValue == null || cboCategoria.SelectedValue is DataRowView)
+                {
+                    MessageBox.Show("Seleccione una categoría.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
-            decimal costo = 0, precio = 0;
-            int existencia = 0, minimo = 0;
-            decimal.TryParse(txtCosto.Text, out costo);
-            decimal.TryParse(txtPrecioVenta.Text, out precio);
-            int.TryParse(txtExistencia.Text, out existencia);
-            int.TryParse(txtStockMinimo.Text, out minimo);
+                decimal costo, precio;
+                if (!UiHelpers.IntentarParsearDecimal(txtCosto.Text, out costo) || costo < 0m)
+                {
+                    MessageBox.Show("Ingrese un costo de referencia numérico válido mayor o igual a cero (use punto decimal).", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtCosto.Focus();
+                    return;
+                }
 
-            try
-            {
+                if (!UiHelpers.IntentarParsearDecimal(txtPrecioVenta.Text, out precio) || precio < 0m)
+                {
+                    MessageBox.Show("Ingrese un precio de venta numérico válido mayor o igual a cero (use punto decimal).", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtPrecioVenta.Focus();
+                    return;
+                }
+
+                int minimo;
+                if (!UiHelpers.IntentarParsearEntero(txtStockMinimo.Text, out minimo) || minimo < 0)
+                {
+                    MessageBox.Show("Ingrese un stock mínimo entero mayor o igual a cero.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtStockMinimo.Focus();
+                    return;
+                }
+
                 bool esNuevo = (_idSeleccionado == 0);
-                int idCat = Convert.ToInt32(cboCategoria.SelectedValue);
+                int stockInicial = 0;
+                if (esNuevo)
+                {
+                    if (!UiHelpers.IntentarParsearEntero(txtExistencia.Text, out stockInicial) || stockInicial < 0)
+                    {
+                        MessageBox.Show("Ingrese un stock inicial entero mayor o igual a cero.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        txtExistencia.Focus();
+                        return;
+                    }
+                }
 
-                _refaccionBLL.GuardarRefaccion(
-                    _idSeleccionado,
-                    idCat,
-                    txtSKU.Text,
-                    txtNombre.Text,
-                    txtDescripcion.Text,
-                    costo,
-                    precio,
-                    minimo,
-                    existencia,
-                    chkActivo.Checked,
-                    _idUsuarioActual);
+                try
+                {
+                    int idCat = Convert.ToInt32(cboCategoria.SelectedValue);
+                    var refaccion = new Refaccion
+                    {
+                        IdRefaccion = _idSeleccionado,
+                        IdCategoriaRefaccion = idCat,
+                        SKU = txtSKU.Text,
+                        Nombre = txtNombre.Text,
+                        Descripcion = txtDescripcion.Text,
+                        CostoReferencia = costo,
+                        PrecioVenta = precio,
+                        StockMinimo = minimo,
+                        Activo = chkActivo.Checked
+                    };
 
-                int idActual = _idSeleccionado;
-                CargarRefacciones();
-                if (esNuevo) Limpiar();
-                else Estilos.TemaVisual.SeleccionarFilaPorId(dgvRefacciones, "IdRefaccion", idActual);
+                    int idGuardado = _refaccionBLL.GuardarRefaccion(refaccion, stockInicial);
 
-                MessageBox.Show(
-                    esNuevo ? "Refacción agregada al inventario exitosamente." : "Inventario de la refacción actualizado correctamente.",
-                    "Inventario",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error al guardar refacción: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+                    CargarRefacciones();
+                    TemaVisual.SeleccionarFilaPorId(dgvRefacciones, "IdRefaccion", idGuardado);
+
+                    MessageBox.Show(
+                        esNuevo ? "Refacción agregada al inventario exitosamente." : "Datos de la refacción actualizados correctamente.",
+                        "Inventario",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    UiHelpers.CerrarModalConExito(btnGuardar);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al guardar refacción: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            });
         }
     }
 }

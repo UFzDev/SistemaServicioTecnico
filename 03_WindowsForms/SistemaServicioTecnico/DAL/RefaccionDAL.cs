@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using SistemaServicioTecnico.Entidades;
 
 namespace SistemaServicioTecnico.DAL
 {
@@ -8,24 +10,12 @@ namespace SistemaServicioTecnico.DAL
     {
         public DataTable ObtenerCategorias()
         {
-            DataTable dt = new DataTable();
-            const string sql = "SELECT IdCategoriaRefaccion, Nombre FROM dbo.CategoriaRefaccion WHERE Activo = 1 ORDER BY IdCategoriaRefaccion;";
-            using (SqlConnection con = ConexionBD.CrearConexion())
-            {
-                using (SqlCommand cmd = new SqlCommand(sql, con))
-                {
-                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    {
-                        da.Fill(dt);
-                    }
-                }
-            }
-            return dt;
+            return ConexionBD.EjecutarConsultaTabla(
+                "SELECT IdCategoriaRefaccion, Nombre FROM dbo.CategoriaRefaccion WHERE Activo = 1 ORDER BY IdCategoriaRefaccion;");
         }
 
         public DataTable ObtenerRefacciones()
         {
-            DataTable dt = new DataTable();
             const string sql = @"
                 SELECT 
                     r.IdRefaccion, 
@@ -37,77 +27,161 @@ namespace SistemaServicioTecnico.DAL
                     r.PrecioVenta, 
                     ISNULL(i.Existencia, 0) AS Existencia, 
                     r.StockMinimo, 
-                    ISNULL(r.Descripcion, '') AS Descripcion, 
+                    ISNULL(r.Descripcion, N'') AS Descripcion, 
                     r.Activo 
                 FROM dbo.Refaccion r 
                 INNER JOIN dbo.CategoriaRefaccion c ON r.IdCategoriaRefaccion = c.IdCategoriaRefaccion 
                 LEFT JOIN dbo.Inventario i ON r.IdRefaccion = i.IdRefaccion 
                 ORDER BY r.IdRefaccion;";
-            using (SqlConnection con = ConexionBD.CrearConexion())
-            {
-                using (SqlCommand cmd = new SqlCommand(sql, con))
-                {
-                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    {
-                        da.Fill(dt);
-                    }
-                }
-            }
-            return dt;
+
+            return ConexionBD.EjecutarConsultaTabla(sql);
         }
 
-        public int GuardarRefaccion(int idRefaccion, int idCategoria, string sku, string nombre, string descripcion, decimal costo, decimal precioVenta, int stockMinimo, int existenciaDeseada, bool activo, int idUsuario)
+        public List<RefaccionConStock> ObtenerRefaccionesLista()
         {
-            int idGenerado;
+            var lista = new List<RefaccionConStock>();
+            const string sql = @"
+                SELECT 
+                    r.IdRefaccion, 
+                    r.IdCategoriaRefaccion,
+                    c.Nombre AS Categoria,
+                    r.SKU, 
+                    r.Nombre, 
+                    ISNULL(r.Descripcion, N'') AS Descripcion, 
+                    r.CostoReferencia, 
+                    r.PrecioVenta, 
+                    r.StockMinimo, 
+                    ISNULL(i.Existencia, 0) AS Existencia, 
+                    r.Activo 
+                FROM dbo.Refaccion r 
+                INNER JOIN dbo.CategoriaRefaccion c ON r.IdCategoriaRefaccion = c.IdCategoriaRefaccion 
+                LEFT JOIN dbo.Inventario i ON r.IdRefaccion = i.IdRefaccion 
+                ORDER BY r.IdRefaccion;";
+
             using (SqlConnection con = ConexionBD.CrearConexion())
+            using (SqlCommand cmd = new SqlCommand(sql, con))
             {
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
                 con.Open();
-
-                using (SqlCommand cmd = new SqlCommand("dbo.usp_RefaccionGuardar", con))
+                using (SqlDataReader dr = cmd.ExecuteReader())
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@IdRefaccion", idRefaccion);
-                    cmd.Parameters.AddWithValue("@IdCategoriaRefaccion", idCategoria);
-                    cmd.Parameters.AddWithValue("@SKU", sku);
-                    cmd.Parameters.AddWithValue("@Nombre", nombre);
-                    cmd.Parameters.AddWithValue("@Descripcion", string.IsNullOrWhiteSpace(descripcion) ? (object)DBNull.Value : descripcion);
-                    cmd.Parameters.AddWithValue("@CostoReferencia", costo);
-                    cmd.Parameters.AddWithValue("@PrecioVenta", precioVenta);
-                    cmd.Parameters.AddWithValue("@StockMinimo", stockMinimo);
-                    cmd.Parameters.AddWithValue("@StockInicial", existenciaDeseada);
-                    cmd.Parameters.AddWithValue("@Activo", activo);
-
-                    idGenerado = Convert.ToInt32(cmd.ExecuteScalar());
-                }
-
-                if (idRefaccion > 0)
-                {
-                    int existenciaActual = 0;
-                    using (SqlCommand cmdStock = new SqlCommand("SELECT ISNULL(Existencia, 0) FROM dbo.Inventario WHERE IdRefaccion = @IdRefaccion;", con))
+                    while (dr.Read())
                     {
-                        cmdStock.Parameters.AddWithValue("@IdRefaccion", idRefaccion);
-                        object val = cmdStock.ExecuteScalar();
-                        if (val != null && val != DBNull.Value)
-                            existenciaActual = Convert.ToInt32(val);
-                    }
-
-                    int diferencia = existenciaDeseada - existenciaActual;
-                    if (diferencia != 0)
-                    {
-                        using (SqlCommand cmdAjuste = new SqlCommand("dbo.usp_AjustarInventario", con))
+                        lista.Add(new RefaccionConStock
                         {
-                            cmdAjuste.CommandType = CommandType.StoredProcedure;
-                            cmdAjuste.Parameters.AddWithValue("@IdRefaccion", idRefaccion);
-                            cmdAjuste.Parameters.AddWithValue("@CantidadAjuste", diferencia);
-                            cmdAjuste.Parameters.AddWithValue("@IdUsuario", idUsuario);
-                            cmdAjuste.Parameters.AddWithValue("@Motivo", "Ajuste desde catálogo de refacciones");
-                            cmdAjuste.ExecuteNonQuery();
-                        }
+                            IdRefaccion = ConexionBD.ObtenerEntero(dr, "IdRefaccion", "ObtenerRefaccionesLista"),
+                            IdCategoriaRefaccion = ConexionBD.ObtenerEntero(dr, "IdCategoriaRefaccion", "ObtenerRefaccionesLista"),
+                            Categoria = ConexionBD.ObtenerCadena(dr, "Categoria", true, "ObtenerRefaccionesLista"),
+                            SKU = ConexionBD.ObtenerCadena(dr, "SKU", true, "ObtenerRefaccionesLista"),
+                            Nombre = ConexionBD.ObtenerCadena(dr, "Nombre", true, "ObtenerRefaccionesLista"),
+                            Descripcion = ConexionBD.ObtenerCadena(dr, "Descripcion", false, "ObtenerRefaccionesLista"),
+                            CostoReferencia = ConexionBD.ObtenerDecimal(dr, "CostoReferencia", "ObtenerRefaccionesLista"),
+                            PrecioVenta = ConexionBD.ObtenerDecimal(dr, "PrecioVenta", "ObtenerRefaccionesLista"),
+                            StockMinimo = ConexionBD.ObtenerEntero(dr, "StockMinimo", "ObtenerRefaccionesLista"),
+                            Existencia = ConexionBD.ObtenerEntero(dr, "Existencia", "ObtenerRefaccionesLista"),
+                            Activo = Convert.ToBoolean(dr["Activo"])
+                        });
                     }
                 }
             }
 
-            return idGenerado;
+            return lista;
+        }
+
+        public decimal ObtenerPrecioVenta(int idRefaccion)
+        {
+            const string sql = "SELECT PrecioVenta FROM dbo.Refaccion WHERE IdRefaccion = @IdRefaccion;";
+            using (SqlConnection con = ConexionBD.CrearConexion())
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
+                ConexionBD.AgregarParametro(cmd, "@IdRefaccion", SqlDbType.Int, idRefaccion);
+                con.Open();
+                object res = cmd.ExecuteScalar();
+                if (res == null || res == DBNull.Value)
+                    throw new InvalidOperationException("No se encontró la refacción seleccionada.");
+                return Convert.ToDecimal(res);
+            }
+        }
+
+        public bool RefaccionTieneOrdenesActivas(int idRefaccion)
+        {
+            const string sql = @"
+                SELECT CASE WHEN EXISTS (
+                    SELECT 1 FROM dbo.OrdenRefaccion orf
+                    INNER JOIN dbo.OrdenServicio o ON orf.IdOrdenServicio = o.IdOrdenServicio
+                    INNER JOIN dbo.EstadoOrden eo ON o.IdEstadoOrden = eo.IdEstadoOrden
+                    WHERE orf.IdRefaccion = @IdRefaccion AND eo.EsFinal = 0
+                ) THEN 1 ELSE 0 END;";
+
+            using (SqlConnection con = ConexionBD.CrearConexion())
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
+                ConexionBD.AgregarParametro(cmd, "@IdRefaccion", SqlDbType.Int, idRefaccion);
+                con.Open();
+                return ConexionBD.ObtenerEnteroEscalar(cmd, "RefaccionTieneOrdenesActivas") == 1;
+            }
+        }
+
+        public int GuardarRefaccion(Refaccion refaccion, int stockInicial, int idUsuario)
+        {
+            if (refaccion == null)
+                throw new ArgumentNullException(nameof(refaccion));
+            if (refaccion.IdRefaccion < 0)
+                throw new ArgumentException("El IdRefaccion no puede ser negativo.", nameof(refaccion));
+            if (refaccion.IdRefaccion == 0 && stockInicial < 0)
+                throw new ArgumentException("El stock inicial no puede ser negativo.", nameof(stockInicial));
+
+            using (SqlConnection con = ConexionBD.CrearConexionConContexto(idUsuario))
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_RefaccionGuardar", con))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
+
+                ConexionBD.AgregarParametro(cmd, "@IdRefaccion", SqlDbType.Int, refaccion.IdRefaccion);
+                ConexionBD.AgregarParametro(cmd, "@IdCategoriaRefaccion", SqlDbType.Int, refaccion.IdCategoriaRefaccion);
+                ConexionBD.AgregarParametro(cmd, "@SKU", SqlDbType.NVarChar, refaccion.SKU?.Trim(), 60);
+                ConexionBD.AgregarParametro(cmd, "@Nombre", SqlDbType.NVarChar, refaccion.Nombre?.Trim(), 160);
+                ConexionBD.AgregarParametro(cmd, "@Descripcion", SqlDbType.NVarChar, ConexionBD.ValorONull(refaccion.Descripcion), 500);
+                ConexionBD.AgregarParametro(cmd, "@CostoReferencia", SqlDbType.Decimal, refaccion.CostoReferencia, precision: 12, scale: 2);
+                ConexionBD.AgregarParametro(cmd, "@PrecioVenta", SqlDbType.Decimal, refaccion.PrecioVenta, precision: 12, scale: 2);
+                ConexionBD.AgregarParametro(cmd, "@StockMinimo", SqlDbType.Int, refaccion.StockMinimo);
+                ConexionBD.AgregarParametro(cmd, "@StockInicial", SqlDbType.Int, refaccion.IdRefaccion == 0 ? stockInicial : 0);
+                ConexionBD.AgregarParametro(cmd, "@Activo", SqlDbType.Bit, refaccion.Activo);
+                ConexionBD.AgregarParametro(cmd, "@IdUsuario", SqlDbType.Int, idUsuario);
+
+                return ConexionBD.ObtenerEnteroEscalar(cmd, "usp_RefaccionGuardar");
+            }
+        }
+
+        public int GuardarRefaccion(
+            int idRefaccion,
+            int idCategoria,
+            string sku,
+            string nombre,
+            string descripcion,
+            decimal costo,
+            decimal precioVenta,
+            int stockMinimo,
+            int stockInicial,
+            bool activo,
+            int idUsuario)
+        {
+            var refaccion = new Refaccion
+            {
+                IdRefaccion = idRefaccion,
+                IdCategoriaRefaccion = idCategoria,
+                SKU = sku,
+                Nombre = nombre,
+                Descripcion = descripcion,
+                CostoReferencia = costo,
+                PrecioVenta = precioVenta,
+                StockMinimo = stockMinimo,
+                Activo = activo
+            };
+
+            return GuardarRefaccion(refaccion, stockInicial, idUsuario);
         }
     }
 }

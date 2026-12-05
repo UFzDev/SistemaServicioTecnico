@@ -69,7 +69,7 @@ CREATE TABLE dbo.Empleado (
  Puesto NVARCHAR(25) NOT NULL,
  Telefono NVARCHAR(25) NULL,
  Correo NVARCHAR(254) NULL,
- FechaIngreso DATE NOT NULL CONSTRAINT DF_Empleado_FechaIngreso DEFAULT (CONVERT(DATE, GETDATE())),
+ FechaIngreso DATE NOT NULL CONSTRAINT DF_Empleado_FechaIngreso DEFAULT (CONVERT(DATE, SYSDATETIME())),
  Activo BIT NOT NULL CONSTRAINT DF_Empleado_Activo DEFAULT (1),
  CONSTRAINT CK_Empleado_Puesto CHECK (Puesto IN (N'Tecnico', N'Recepcionista', N'Supervisor', N'Administrador', N'Auditor'))
 );
@@ -263,6 +263,8 @@ CREATE TABLE dbo.OrdenTecnico (
 GO
 CREATE UNIQUE INDEX UX_OrdenTecnico_Activo ON dbo.OrdenTecnico(IdOrdenServicio,IdEmpleado) WHERE FechaFin IS NULL;
 GO
+CREATE UNIQUE INDEX UX_OrdenTecnico_ResponsableActivo ON dbo.OrdenTecnico(IdOrdenServicio) WHERE FechaFin IS NULL AND EsResponsable = 1;
+GO
 CREATE TABLE dbo.RefaccionProveedor (
  IdRefaccionProveedor INT IDENTITY(1,1) CONSTRAINT PK_RefaccionProveedor PRIMARY KEY,
  IdRefaccion INT NOT NULL,
@@ -408,5 +410,16 @@ CREATE INDEX IX_MovInv_Refaccion_Fecha ON dbo.MovimientoInventario(IdRefaccion,F
 CREATE INDEX IX_HistEstado_Orden_Fecha ON dbo.HistorialEstadoOrden(IdOrdenServicio,FechaCambio);
 CREATE INDEX IX_Auditoria_Fecha ON dbo.Auditoria(FechaEvento);
 GO
+-- Secuencias para generacion determinista de folios.
+IF OBJECT_ID(N'dbo.seq_FolioOrden', N'SO') IS NULL
+    CREATE SEQUENCE dbo.seq_FolioOrden AS INT START WITH 1 INCREMENT BY 1 NO CYCLE;
+GO
+IF OBJECT_ID(N'dbo.seq_FolioCompra', N'SO') IS NULL
+    CREATE SEQUENCE dbo.seq_FolioCompra AS INT START WITH 1 INCREMENT BY 1 NO CYCLE;
+GO
+IF OBJECT_ID(N'dbo.seq_FolioVenta', N'SO') IS NULL
+    CREATE SEQUENCE dbo.seq_FolioVenta AS INT START WITH 1 INCREMENT BY 1 NO CYCLE;
+GO
+
 PRINT N'Modelo inicial: 30 tablas creadas.';
 GO

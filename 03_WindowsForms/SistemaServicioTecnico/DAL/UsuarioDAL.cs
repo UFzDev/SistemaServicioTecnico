@@ -1,40 +1,124 @@
 ﻿using System;
 using System.Data;
 using System.Data.SqlClient;
+using System.Security.Cryptography;
+using System.Text;
 using SistemaServicioTecnico.Entidades;
 
 namespace SistemaServicioTecnico.DAL
 {
     public class UsuarioDAL
     {
-        public UsuarioSesion ValidarLogin(string usuario, string contrasena)
+        public const int IteracionesHash = 1000;
+        public const int TamanoSaltBytes = 32;
+
+        public static byte[] GenerarSalt(int tamanoBytes = TamanoSaltBytes)
         {
+            if (tamanoBytes <= 0)
+                throw new ArgumentOutOfRangeException(nameof(tamanoBytes), "El tamaño del salt debe ser mayor a cero.");
+
+            byte[] salt = new byte[tamanoBytes];
+            using (var rng = new RNGCryptoServiceProvider())
+            {
+                rng.GetBytes(salt);
+            }
+            return salt;
+        }
+
+        public static byte[] CalcularHashContrasena(string contrasena, byte[] salt)
+        {
+            if (contrasena == null)
+                throw new ArgumentNullException(nameof(contrasena));
+            if (salt == null || salt.Length == 0)
+                throw new ArgumentException("El salt de contraseña no puede ser nulo ni vacío.", nameof(salt));
+
+            byte[] passBytes = Encoding.Unicode.GetBytes(contrasena);
+
+            using (var sha512 = SHA512.Create())
+            {
+                byte[] ronda0 = new byte[salt.Length + passBytes.Length];
+                Buffer.BlockCopy(salt, 0, ronda0, 0, salt.Length);
+                Buffer.BlockCopy(passBytes, 0, ronda0, salt.Length, passBytes.Length);
+                byte[] hash = sha512.ComputeHash(ronda0);
+
+                byte[] buffer = new byte[hash.Length + salt.Length];
+                for (int i = 1; i < IteracionesHash; i++)
+                {
+                    Buffer.BlockCopy(hash, 0, buffer, 0, hash.Length);
+                    Buffer.BlockCopy(salt, 0, buffer, hash.Length, salt.Length);
+                    hash = sha512.ComputeHash(buffer);
+                }
+
+                return hash;
+            }
+        }
+
+        public byte[] ObtenerSaltUsuario(string nombreUsuario)
+        {
+            if (string.IsNullOrWhiteSpace(nombreUsuario))
+                return null;
+
+            using (SqlConnection con = ConexionBD.CrearConexion())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_ObtenerSaltUsuario", con))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
+                ConexionBD.AgregarParametro(cmd, "@NombreUsuario", SqlDbType.NVarChar, nombreUsuario.Trim(), 80);
+
+                con.Open();
+                using (SqlDataReader dr = cmd.ExecuteReader())
+                {
+                    if (dr.Read())
+                    {
+                        object saltObj = dr["SaltContrasena"];
+                        if (saltObj != null && saltObj != DBNull.Value)
+                        {
+                            return (byte[])saltObj;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        public UsuarioSesion ValidarLogin(string nombreUsuario, string contrasena)
+        {
+            if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrEmpty(contrasena))
+                return null;
+
+            string usuarioLimpio = nombreUsuario.Trim();
+            byte[] salt = ObtenerSaltUsuario(usuarioLimpio);
+            if (salt == null || salt.Length == 0)
+                return null;
+
+            byte[] hash = CalcularHashContrasena(contrasena, salt);
             UsuarioSesion sesion = null;
 
             using (SqlConnection con = ConexionBD.CrearConexion())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_ValidarLogin", con))
             {
-                using (SqlCommand cmd = new SqlCommand("dbo.usp_ValidarLogin", con))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@NombreUsuario", usuario);
-                    cmd.Parameters.AddWithValue("@Contrasena", contrasena);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
+                ConexionBD.AgregarParametro(cmd, "@NombreUsuario", SqlDbType.NVarChar, usuarioLimpio, 80);
+                ConexionBD.AgregarParametro(cmd, "@Contrasena", SqlDbType.NVarChar, DBNull.Value, 256);
+                ConexionBD.AgregarParametro(cmd, "@HashContrasena", SqlDbType.VarBinary, hash, 256);
 
-                    con.Open();
-                    using (SqlDataReader dr = cmd.ExecuteReader())
+                con.Open();
+                using (SqlDataReader dr = cmd.ExecuteReader())
+                {
+                    if (dr.Read())
                     {
-                        if (dr.Read())
+                        sesion = new UsuarioSesion
                         {
-                            sesion = new UsuarioSesion
-                            {
-                                IdUsuario = Convert.ToInt32(dr["IdUsuario"]),
-                                NombreUsuario = dr["NombreUsuario"].ToString(),
-                                IdEmpleado = Convert.ToInt32(dr["IdEmpleado"]),
-                                NombreEmpleado = dr["NombreEmpleado"].ToString(),
-                                Puesto = dr["Puesto"].ToString(),
-                                IdRol = Convert.ToInt32(dr["IdRol"]),
-                                Rol = dr["Rol"].ToString()
-                            };
-                        }
+                            IdUsuario = ConexionBD.ObtenerEntero(dr, "IdUsuario", "usp_ValidarLogin"),
+                            NombreUsuario = ConexionBD.ObtenerCadena(dr, "NombreUsuario", true, "usp_ValidarLogin"),
+                            IdEmpleado = ConexionBD.ObtenerEntero(dr, "IdEmpleado", "usp_ValidarLogin"),
+                            NombreEmpleado = ConexionBD.ObtenerCadena(dr, "NombreEmpleado", true, "usp_ValidarLogin"),
+                            Puesto = ConexionBD.ObtenerCadena(dr, "Puesto", true, "usp_ValidarLogin"),
+                            IdRol = ConexionBD.ObtenerEntero(dr, "IdRol", "usp_ValidarLogin"),
+                            Rol = ConexionBD.ObtenerCadena(dr, "Rol", true, "usp_ValidarLogin")
+                        };
                     }
                 }
             }
@@ -44,168 +128,117 @@ namespace SistemaServicioTecnico.DAL
 
         public DataTable ObtenerUsuarios()
         {
-            DataTable dt = new DataTable();
             const string sql = @"
                 SELECT 
                     u.IdUsuario,
-                    (e.Nombre + ' ' + e.Apellidos) AS Empleado,
+                    e.Nombre,
+                    e.Apellidos,
+                    LTRIM(RTRIM(e.Nombre + N' ' + ISNULL(e.Apellidos, N''))) AS Empleado,
                     e.Puesto,
                     u.NombreUsuario AS Usuario,
-                    r.Nombre AS Rol,
-                    ISNULL(e.Correo, '') AS Correo,
+                    ISNULL(rol.Rol, N'') AS Rol,
+                    ISNULL(e.Correo, N'') AS Correo,
                     u.Activo
+                FROM dbo.Usuario u
+                INNER JOIN dbo.Empleado e ON u.IdEmpleado = e.IdEmpleado
+                OUTER APPLY (
+                    SELECT TOP 1 r.Nombre AS Rol
+                    FROM dbo.UsuarioRol ur
+                    INNER JOIN dbo.Rol r ON ur.IdRol = r.IdRol
+                    WHERE ur.IdUsuario = u.IdUsuario
+                    ORDER BY ur.IdUsuarioRol
+                ) rol
+                ORDER BY u.IdUsuario;";
+
+            return ConexionBD.EjecutarConsultaTabla(sql);
+        }
+
+        public int ContarAdministradoresActivos(int idUsuarioExcluir = 0)
+        {
+            const string sql = @"
+                SELECT COUNT(DISTINCT u.IdUsuario)
                 FROM dbo.Usuario u
                 INNER JOIN dbo.Empleado e ON u.IdEmpleado = e.IdEmpleado
                 INNER JOIN dbo.UsuarioRol ur ON u.IdUsuario = ur.IdUsuario
                 INNER JOIN dbo.Rol r ON ur.IdRol = r.IdRol
-                ORDER BY u.IdUsuario;";
+                WHERE u.Activo = 1
+                  AND e.Activo = 1
+                  AND r.Activo = 1
+                  AND r.Nombre = N'Administrador'
+                  AND (@IdExcluir = 0 OR u.IdUsuario <> @IdExcluir);";
 
             using (SqlConnection con = ConexionBD.CrearConexion())
+            using (SqlCommand cmd = new SqlCommand(sql, con))
             {
-                using (SqlCommand cmd = new SqlCommand(sql, con))
-                {
-                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    {
-                        da.Fill(dt);
-                    }
-                }
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
+                ConexionBD.AgregarParametro(cmd, "@IdExcluir", SqlDbType.Int, idUsuarioExcluir);
+                con.Open();
+                return ConexionBD.ObtenerEnteroEscalar(cmd, "ContarAdministradoresActivos");
             }
-            return dt;
         }
 
-        public void GuardarUsuario(int idUsuario, string nombreCompletoEmpleado, string puesto, string nombreUsuario, string contrasena, string rolNombre, string correo, bool activo)
+        public void GuardarUsuario(Usuario usuario, Empleado empleado, string rolNombre, string contrasenaPlano, int idUsuarioEjecutor)
         {
-            string[] partes = nombreCompletoEmpleado.Trim().Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
-            string nombreEmp = partes.Length > 0 ? partes[0] : nombreCompletoEmpleado.Trim();
-            string apellidosEmp = partes.Length > 1 ? partes[1] : "-";
-            object correoParam = string.IsNullOrWhiteSpace(correo) ? (object)DBNull.Value : correo.Trim();
+            if (usuario == null) throw new ArgumentNullException(nameof(usuario));
+            if (empleado == null) throw new ArgumentNullException(nameof(empleado));
 
-            using (SqlConnection con = ConexionBD.CrearConexion())
+            GuardarUsuario(
+                usuario.IdUsuario,
+                empleado.Nombre,
+                empleado.Apellidos,
+                empleado.Puesto,
+                usuario.NombreUsuario,
+                contrasenaPlano,
+                rolNombre,
+                empleado.Correo,
+                usuario.Activo && empleado.Activo,
+                idUsuarioEjecutor);
+        }
+
+        public void GuardarUsuario(
+            int idUsuario,
+            string nombre,
+            string apellidos,
+            string puesto,
+            string nombreUsuario,
+            string contrasena,
+            string rolNombre,
+            string correo,
+            bool activo,
+            int idUsuarioEjecutor)
+        {
+            if (idUsuario < 0)
+                throw new ArgumentException("El IdUsuario no puede ser negativo.", nameof(idUsuario));
+            if (idUsuario == 0 && string.IsNullOrEmpty(contrasena))
+                throw new ArgumentException("La contraseña es obligatoria al registrar un usuario nuevo.", nameof(contrasena));
+
+            byte[] salt = null;
+            byte[] hash = null;
+            if (!string.IsNullOrEmpty(contrasena))
             {
-                con.Open();
-                using (SqlTransaction tx = con.BeginTransaction())
-                {
-                    try
-                    {
-                        int idRol;
-                        using (SqlCommand cmdRol = new SqlCommand("SELECT IdRol FROM dbo.Rol WHERE Nombre = @Nombre;", con, tx))
-                        {
-                            cmdRol.Parameters.AddWithValue("@Nombre", rolNombre);
-                            object resRol = cmdRol.ExecuteScalar();
-                            if (resRol == null || resRol == DBNull.Value)
-                                throw new InvalidOperationException("El rol seleccionado no existe en la base de datos.");
-                            idRol = Convert.ToInt32(resRol);
-                        }
+                salt = GenerarSalt(TamanoSaltBytes);
+                hash = CalcularHashContrasena(contrasena, salt);
+            }
 
-                        if (idUsuario == 0)
-                        {
-                            int nuevoIdEmpleado;
-                            const string sqlEmp = @"
-                                INSERT INTO dbo.Empleado (Nombre, Apellidos, Puesto, Correo, Activo)
-                                VALUES (@Nombre, @Apellidos, @Puesto, @Correo, @Activo);
-                                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+            using (SqlConnection con = ConexionBD.CrearConexionConContexto(idUsuarioEjecutor))
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_UsuarioGuardar", con))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandTimeout = ConexionBD.TimeoutNormalSegundos;
 
-                            using (SqlCommand cmdEmp = new SqlCommand(sqlEmp, con, tx))
-                            {
-                                cmdEmp.Parameters.AddWithValue("@Nombre", nombreEmp);
-                                cmdEmp.Parameters.AddWithValue("@Apellidos", apellidosEmp);
-                                cmdEmp.Parameters.AddWithValue("@Puesto", puesto);
-                                cmdEmp.Parameters.AddWithValue("@Correo", correoParam);
-                                cmdEmp.Parameters.AddWithValue("@Activo", activo);
-                                nuevoIdEmpleado = Convert.ToInt32(cmdEmp.ExecuteScalar());
-                            }
+                ConexionBD.AgregarParametro(cmd, "@IdUsuario", SqlDbType.Int, idUsuario);
+                ConexionBD.AgregarParametro(cmd, "@Nombre", SqlDbType.NVarChar, nombre?.Trim(), 120);
+                ConexionBD.AgregarParametro(cmd, "@Apellidos", SqlDbType.NVarChar, apellidos?.Trim(), 150);
+                ConexionBD.AgregarParametro(cmd, "@Puesto", SqlDbType.NVarChar, puesto?.Trim(), 25);
+                ConexionBD.AgregarParametro(cmd, "@NombreUsuario", SqlDbType.NVarChar, nombreUsuario?.Trim(), 80);
+                ConexionBD.AgregarParametro(cmd, "@HashContrasena", SqlDbType.VarBinary, (object)hash ?? DBNull.Value, 256);
+                ConexionBD.AgregarParametro(cmd, "@SaltContrasena", SqlDbType.VarBinary, (object)salt ?? DBNull.Value, 64);
+                ConexionBD.AgregarParametro(cmd, "@RolNombre", SqlDbType.NVarChar, rolNombre?.Trim(), 70);
+                ConexionBD.AgregarParametro(cmd, "@Correo", SqlDbType.NVarChar, ConexionBD.ValorONull(correo), 254);
+                ConexionBD.AgregarParametro(cmd, "@Activo", SqlDbType.Bit, activo);
+                ConexionBD.AgregarParametro(cmd, "@IdUsuarioEjecutor", SqlDbType.Int, idUsuarioEjecutor);
 
-                            int nuevoIdUsuario;
-                            const string sqlUsr = @"
-                                INSERT INTO dbo.Usuario (IdEmpleado, NombreUsuario, HashContrasena, Activo)
-                                VALUES (@IdEmpleado, @NombreUsuario, HASHBYTES('SHA2_256', CAST(@Contrasena AS VARCHAR(100))), @Activo);
-                                SELECT CAST(SCOPE_IDENTITY() AS INT);";
-
-                            using (SqlCommand cmdUsr = new SqlCommand(sqlUsr, con, tx))
-                            {
-                                cmdUsr.Parameters.AddWithValue("@IdEmpleado", nuevoIdEmpleado);
-                                cmdUsr.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                                cmdUsr.Parameters.AddWithValue("@Contrasena", contrasena);
-                                cmdUsr.Parameters.AddWithValue("@Activo", activo);
-                                nuevoIdUsuario = Convert.ToInt32(cmdUsr.ExecuteScalar());
-                            }
-
-                            const string sqlUsrRol = "INSERT INTO dbo.UsuarioRol (IdUsuario, IdRol) VALUES (@IdUsuario, @IdRol);";
-                            using (SqlCommand cmdUR = new SqlCommand(sqlUsrRol, con, tx))
-                            {
-                                cmdUR.Parameters.AddWithValue("@IdUsuario", nuevoIdUsuario);
-                                cmdUR.Parameters.AddWithValue("@IdRol", idRol);
-                                cmdUR.ExecuteNonQuery();
-                            }
-                        }
-                        else
-                        {
-                            int idEmpleado;
-                            using (SqlCommand cmdGetEmp = new SqlCommand("SELECT IdEmpleado FROM dbo.Usuario WHERE IdUsuario = @IdUsuario;", con, tx))
-                            {
-                                cmdGetEmp.Parameters.AddWithValue("@IdUsuario", idUsuario);
-                                object resEmp = cmdGetEmp.ExecuteScalar();
-                                if (resEmp == null || resEmp == DBNull.Value)
-                                    throw new InvalidOperationException("El usuario seleccionado no existe.");
-                                idEmpleado = Convert.ToInt32(resEmp);
-                            }
-
-                            const string sqlUpdEmp = @"
-                                UPDATE dbo.Empleado
-                                SET Nombre = @Nombre,
-                                    Apellidos = @Apellidos,
-                                    Puesto = @Puesto,
-                                    Correo = @Correo,
-                                    Activo = @Activo
-                                WHERE IdEmpleado = @IdEmpleado;";
-
-                            using (SqlCommand cmdUpdEmp = new SqlCommand(sqlUpdEmp, con, tx))
-                            {
-                                cmdUpdEmp.Parameters.AddWithValue("@Nombre", nombreEmp);
-                                cmdUpdEmp.Parameters.AddWithValue("@Apellidos", apellidosEmp);
-                                cmdUpdEmp.Parameters.AddWithValue("@Puesto", puesto);
-                                cmdUpdEmp.Parameters.AddWithValue("@Correo", correoParam);
-                                cmdUpdEmp.Parameters.AddWithValue("@Activo", activo);
-                                cmdUpdEmp.Parameters.AddWithValue("@IdEmpleado", idEmpleado);
-                                cmdUpdEmp.ExecuteNonQuery();
-                            }
-
-                            bool cambiarPass = !string.IsNullOrWhiteSpace(contrasena);
-                            string sqlUpdUsr = cambiarPass
-                                ? @"UPDATE dbo.Usuario SET NombreUsuario = @NombreUsuario, HashContrasena = HASHBYTES('SHA2_256', CAST(@Contrasena AS VARCHAR(100))), Activo = @Activo WHERE IdUsuario = @IdUsuario;"
-                                : @"UPDATE dbo.Usuario SET NombreUsuario = @NombreUsuario, Activo = @Activo WHERE IdUsuario = @IdUsuario;";
-
-                            using (SqlCommand cmdUpdUsr = new SqlCommand(sqlUpdUsr, con, tx))
-                            {
-                                cmdUpdUsr.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                                if (cambiarPass) cmdUpdUsr.Parameters.AddWithValue("@Contrasena", contrasena);
-                                cmdUpdUsr.Parameters.AddWithValue("@Activo", activo);
-                                cmdUpdUsr.Parameters.AddWithValue("@IdUsuario", idUsuario);
-                                cmdUpdUsr.ExecuteNonQuery();
-                            }
-
-                            const string sqlUpdRol = @"
-                                IF EXISTS (SELECT 1 FROM dbo.UsuarioRol WHERE IdUsuario = @IdUsuario)
-                                    UPDATE dbo.UsuarioRol SET IdRol = @IdRol WHERE IdUsuario = @IdUsuario;
-                                ELSE
-                                    INSERT INTO dbo.UsuarioRol (IdUsuario, IdRol) VALUES (@IdUsuario, @IdRol);";
-
-                            using (SqlCommand cmdUpdRol = new SqlCommand(sqlUpdRol, con, tx))
-                            {
-                                cmdUpdRol.Parameters.AddWithValue("@IdUsuario", idUsuario);
-                                cmdUpdRol.Parameters.AddWithValue("@IdRol", idRol);
-                                cmdUpdRol.ExecuteNonQuery();
-                            }
-                        }
-
-                        tx.Commit();
-                    }
-                    catch
-                    {
-                        tx.Rollback();
-                        throw;
-                    }
-                }
+                cmd.ExecuteNonQuery();
             }
         }
     }

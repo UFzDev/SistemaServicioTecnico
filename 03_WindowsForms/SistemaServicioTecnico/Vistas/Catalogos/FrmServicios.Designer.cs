@@ -148,7 +148,7 @@
             this.txtPrecioBase.Name = "txtPrecioBase";
             this.txtPrecioBase.Size = new System.Drawing.Size(148, 24);
             this.txtPrecioBase.TabIndex = 7;
-            this.txtPrecioBase.Text = "350.00";
+            this.txtPrecioBase.Text = "0.00";
             // 
             // lblDescripcion
             // 

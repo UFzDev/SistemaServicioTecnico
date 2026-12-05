@@ -47,6 +47,63 @@ IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_OrdenServici
     ALTER TABLE dbo.OrdenServicio ADD CONSTRAINT CK_OrdenServicio_FallaNoVacia CHECK (LEN(LTRIM(RTRIM(FallaReportada))) > 0);
 GO
 
+-- Alteracion 9-22: Restricciones CHECK de texto no vacio faltantes (idempotentes).
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Empleado_NombreNoVacio')
+    ALTER TABLE dbo.Empleado ADD CONSTRAINT CK_Empleado_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Empleado_ApellidosNoVacio')
+    ALTER TABLE dbo.Empleado ADD CONSTRAINT CK_Empleado_ApellidosNoVacio CHECK (LEN(LTRIM(RTRIM(Apellidos))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_CategoriaServicio_NombreNoVacio')
+    ALTER TABLE dbo.CategoriaServicio ADD CONSTRAINT CK_CategoriaServicio_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_CategoriaRefaccion_NombreNoVacio')
+    ALTER TABLE dbo.CategoriaRefaccion ADD CONSTRAINT CK_CategoriaRefaccion_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_EstadoOrden_NombreNoVacio')
+    ALTER TABLE dbo.EstadoOrden ADD CONSTRAINT CK_EstadoOrden_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_MetodoPago_NombreNoVacio')
+    ALTER TABLE dbo.MetodoPago ADD CONSTRAINT CK_MetodoPago_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Rol_NombreNoVacio')
+    ALTER TABLE dbo.Rol ADD CONSTRAINT CK_Rol_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Servicio_NombreNoVacio')
+    ALTER TABLE dbo.Servicio ADD CONSTRAINT CK_Servicio_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Refaccion_SKUNoVacio')
+    ALTER TABLE dbo.Refaccion ADD CONSTRAINT CK_Refaccion_SKUNoVacio CHECK (LEN(LTRIM(RTRIM(SKU))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Refaccion_NombreNoVacio')
+    ALTER TABLE dbo.Refaccion ADD CONSTRAINT CK_Refaccion_NombreNoVacio CHECK (LEN(LTRIM(RTRIM(Nombre))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Compra_FolioNoVacio')
+    ALTER TABLE dbo.Compra ADD CONSTRAINT CK_Compra_FolioNoVacio CHECK (LEN(LTRIM(RTRIM(Folio))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_VentaRefaccion_FolioNoVacio')
+    ALTER TABLE dbo.VentaRefaccion ADD CONSTRAINT CK_VentaRefaccion_FolioNoVacio CHECK (LEN(LTRIM(RTRIM(Folio))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_MovimientoInventario_MotivoNoVacio')
+    ALTER TABLE dbo.MovimientoInventario ADD CONSTRAINT CK_MovimientoInventario_MotivoNoVacio CHECK (LEN(LTRIM(RTRIM(Motivo))) > 0);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_Configuracion_ClaveNoVacio')
+    ALTER TABLE dbo.Configuracion ADD CONSTRAINT CK_Configuracion_ClaveNoVacio CHECK (LEN(LTRIM(RTRIM(Clave))) > 0);
+GO
+
 -- 2. Verificacion del esquema y conteo de objetos
 
 -- Resumen general de tablas y restricciones definidas por el usuario.

@@ -169,7 +169,7 @@
             this.txtCosto.Name = "txtCosto";
             this.txtCosto.Size = new System.Drawing.Size(105, 24);
             this.txtCosto.TabIndex = 8;
-            this.txtCosto.Text = "450.00";
+            this.txtCosto.Text = "0.00";
             // 
             // lblPrecioVenta
             // 
@@ -190,7 +190,7 @@
             this.txtPrecioVenta.Name = "txtPrecioVenta";
             this.txtPrecioVenta.Size = new System.Drawing.Size(105, 24);
             this.txtPrecioVenta.TabIndex = 10;
-            this.txtPrecioVenta.Text = "750.00";
+            this.txtPrecioVenta.Text = "0.00";
             // 
             // lblExistencia
             // 
@@ -210,7 +210,7 @@
             this.txtExistencia.Name = "txtExistencia";
             this.txtExistencia.Size = new System.Drawing.Size(80, 24);
             this.txtExistencia.TabIndex = 12;
-            this.txtExistencia.Text = "10";
+            this.txtExistencia.Text = "0";
             // 
             // lblStockMinimo
             // 
@@ -230,7 +230,7 @@
             this.txtStockMinimo.Name = "txtStockMinimo";
             this.txtStockMinimo.Size = new System.Drawing.Size(80, 24);
             this.txtStockMinimo.TabIndex = 14;
-            this.txtStockMinimo.Text = "3";
+            this.txtStockMinimo.Text = "0";
             // 
             // lblDescripcion
             // 

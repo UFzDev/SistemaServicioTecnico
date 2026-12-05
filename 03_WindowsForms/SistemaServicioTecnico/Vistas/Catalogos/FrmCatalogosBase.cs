@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Windows.Forms;
+using SistemaServicioTecnico.BLL;
+using SistemaServicioTecnico.Vistas.Estilos;
 
 namespace SistemaServicioTecnico.Vistas.Catalogos
 {
@@ -7,12 +9,24 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
     {
         public FrmCatalogosBase()
         {
+            AutorizacionBLL.ValidarRol(
+                AutorizacionBLL.RolAdministrador,
+                AutorizacionBLL.RolSupervisor);
+
             InitializeComponent();
-            SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            TemaVisual.Aplicar(this);
         }
 
         private void FrmCatalogosBase_Load(object sender, EventArgs e)
         {
+            if (!UiHelpers.ValidarAccesoFormulario(
+                this,
+                AutorizacionBLL.RolAdministrador,
+                AutorizacionBLL.RolSupervisor))
+            {
+                return;
+            }
+
             EmbeberFormulario(new FrmTipoEquipo(), tpTiposEquipo);
             EmbeberFormulario(new FrmMarca(), tpMarcas);
             EmbeberFormulario(new FrmCategoriaServicio(), tpCategoriasServicio);

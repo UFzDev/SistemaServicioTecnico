@@ -35,6 +35,7 @@
             this.lblNombre = new System.Windows.Forms.Label();
             this.lblTituloCliente = new System.Windows.Forms.Label();
             this.pnlFormularioEquipo = new System.Windows.Forms.Panel();
+            this.chkEquipoActivo = new System.Windows.Forms.CheckBox();
             this.btnGuardarEquipo = new System.Windows.Forms.Button();
             this.txtCaracteristicas = new System.Windows.Forms.TextBox();
             this.lblCaracteristicas = new System.Windows.Forms.Label();
@@ -240,6 +241,7 @@
             this.pnlFormularioEquipo.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.pnlFormularioEquipo.BackColor = System.Drawing.Color.White;
+            this.pnlFormularioEquipo.Controls.Add(this.chkEquipoActivo);
             this.pnlFormularioEquipo.Controls.Add(this.btnGuardarEquipo);
             this.pnlFormularioEquipo.Controls.Add(this.txtCaracteristicas);
             this.pnlFormularioEquipo.Controls.Add(this.lblCaracteristicas);
@@ -379,6 +381,20 @@
             this.txtCaracteristicas.Size = new System.Drawing.Size(385, 24);
             this.txtCaracteristicas.TabIndex = 11;
             // 
+            // 
+            // chkEquipoActivo
+            // 
+            this.chkEquipoActivo.AutoSize = true;
+            this.chkEquipoActivo.Checked = true;
+            this.chkEquipoActivo.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.chkEquipoActivo.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.chkEquipoActivo.Location = new System.Drawing.Point(18, 198);
+            this.chkEquipoActivo.Name = "chkEquipoActivo";
+            this.chkEquipoActivo.Size = new System.Drawing.Size(110, 19);
+            this.chkEquipoActivo.TabIndex = 11;
+            this.chkEquipoActivo.Text = "Equipo Activo";
+            this.chkEquipoActivo.UseVisualStyleBackColor = true;
+            // 
             // btnGuardarEquipo
             // 
             this.btnGuardarEquipo.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(16)))), ((int)(((byte)(185)))), ((int)(((byte)(129)))));
@@ -505,6 +521,7 @@
             this.dgvEquipos.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dgvEquipos.Size = new System.Drawing.Size(387, 268);
             this.dgvEquipos.TabIndex = 5;
+            this.dgvEquipos.SelectionChanged += new System.EventHandler(this.dgvEquipos_SelectionChanged);
             // 
             // FrmClientes
             // 
@@ -560,6 +577,7 @@
         private System.Windows.Forms.TextBox txtSerie;
         private System.Windows.Forms.Label lblCaracteristicas;
         private System.Windows.Forms.TextBox txtCaracteristicas;
+        private System.Windows.Forms.CheckBox chkEquipoActivo;
         private System.Windows.Forms.Button btnGuardarEquipo;
         private System.Windows.Forms.Panel pnlTablas;
         private System.Windows.Forms.Label lblSubtituloClientes;

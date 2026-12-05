@@ -9,9 +9,12 @@
     <AssemblyName>SistemaServicioTecnico</AssemblyName>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
-    <_TargetFrameworkDirectories>C:\Windows\Microsoft.NET\Framework64\v4.0.30319</_TargetFrameworkDirectories>
-    <_FullFrameworkReferenceAssemblyPaths>C:\Windows\Microsoft.NET\Framework64\v4.0.30319</_FullFrameworkReferenceAssemblyPaths>
-    <FrameworkPathOverride>C:\Windows\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319')">
+    <_TargetFrameworkDirectories>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319</_TargetFrameworkDirectories>
+    <_FullFrameworkReferenceAssemblyPaths>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319</_FullFrameworkReferenceAssemblyPaths>
+    <FrameworkPathOverride>$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
   </PropertyGroup>
 
   <ItemGroup>

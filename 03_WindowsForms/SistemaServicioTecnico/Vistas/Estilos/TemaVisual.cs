@@ -43,6 +43,7 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                     campo.Font = new Font("Segoe UI", 9F);
                     campo.ForeColor = Texto;
                     campo.BackColor = campo.ReadOnly ? Fondo : Color.White;
+                    if (campo.Multiline) campo.AcceptsReturn = true;
                     campo.Enter += (s, e) => { if (!campo.ReadOnly) campo.BackColor = Suave; };
                     campo.Leave += (s, e) => campo.BackColor = campo.ReadOnly ? Fondo : Color.White;
                 }
@@ -196,9 +197,14 @@ namespace SistemaServicioTecnico.Vistas.Estilos
             panelTabla.BringToFront();
         }
 
-        public static void AbrirPanelEnModal(Form propietario, Panel panelContenido, string titulo)
+        public static DialogResult AbrirPanelEnModal(
+            Form propietario,
+            Panel panelContenido,
+            string titulo,
+            IButtonControl acceptButton = null,
+            IButtonControl cancelButton = null)
         {
-            if (panelContenido == null) return;
+            if (panelContenido == null) return DialogResult.Cancel;
             var padreOriginal = panelContenido.Parent;
             var dockOriginal = panelContenido.Dock;
             var locOriginal = panelContenido.Location;
@@ -214,6 +220,7 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 modal.BackColor = Fondo;
                 modal.Padding = new Padding(18);
                 modal.ClientSize = new Size(Math.Max(sizeOriginal.Width + 36, 540), Math.Max(sizeOriginal.Height + 92, 300));
+                modal.KeyPreview = true;
 
                 var header = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.White, Padding = new Padding(14, 0, 14, 0) };
                 header.Controls.Add(new Label { Text = titulo, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 11.5F, FontStyle.Bold), ForeColor = Texto });
@@ -226,7 +233,34 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 modal.Controls.Add(header);
                 panelContenido.BringToFront();
 
-                modal.ShowDialog(propietario);
+                if (acceptButton != null)
+                {
+                    modal.AcceptButton = acceptButton;
+                }
+
+                if (cancelButton != null)
+                {
+                    modal.CancelButton = cancelButton;
+                }
+                else
+                {
+                    var btnCerrarEscape = new Button
+                    {
+                        Name = "btnCerrarModalEscape",
+                        Size = new Size(0, 0),
+                        Location = new Point(-100, -100),
+                        TabStop = false
+                    };
+                    btnCerrarEscape.Click += (s, e) =>
+                    {
+                        modal.DialogResult = DialogResult.Cancel;
+                        modal.Close();
+                    };
+                    modal.Controls.Add(btnCerrarEscape);
+                    modal.CancelButton = btnCerrarEscape;
+                }
+
+                DialogResult resultado = modal.ShowDialog(propietario);
 
                 modal.Controls.Remove(panelContenido);
                 panelContenido.Visible = false;
@@ -234,6 +268,8 @@ namespace SistemaServicioTecnico.Vistas.Estilos
                 panelContenido.Location = locOriginal;
                 panelContenido.Size = sizeOriginal;
                 if (padreOriginal != null) padreOriginal.Controls.Add(panelContenido);
+
+                return resultado;
             }
         }
     }

@@ -10,7 +10,6 @@
         public decimal CostoReferencia { get; set; }
         public decimal PrecioVenta { get; set; }
         public int StockMinimo { get; set; }
-        public int Existencia { get; set; }
         public bool Activo { get; set; }
     }
 }

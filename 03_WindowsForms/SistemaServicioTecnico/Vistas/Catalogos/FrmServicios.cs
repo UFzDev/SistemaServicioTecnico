@@ -2,24 +2,39 @@
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
+using SistemaServicioTecnico.Entidades;
+using SistemaServicioTecnico.Vistas.Estilos;
 
 namespace SistemaServicioTecnico.Vistas.Catalogos
 {
     public partial class FrmServicios : Form
     {
         private readonly ServicioBLL _servicioBLL = new ServicioBLL();
+        private readonly bool _soloLectura;
         private DataTable _dtServicios;
         private int _idServicioSeleccionado = 0;
+        private Button _btnNuevo;
+        private Button _btnEditar;
 
-        public FrmServicios() : this("Administrador")
+        public FrmServicios() : this(AutorizacionBLL.ValidarSesionActiva().Rol)
         {
         }
 
         public FrmServicios(string rolActual)
         {
+            AutorizacionBLL.ValidarRol(AutorizacionBLL.RolesTodos);
+            _soloLectura = !AutorizacionBLL.TieneAlgunRol(AutorizacionBLL.RolAdministrador, AutorizacionBLL.RolSupervisor);
+
             InitializeComponent();
-            SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
-            if (rolActual == "Recepcionista" || rolActual == "Tecnico")
+            TemaVisual.Aplicar(this);
+            UiHelpers.ConfigurarGridSoloLectura(dgvServicios);
+            UiHelpers.AplicarMaxLengths(
+                Tuple.Create(txtNombreServicio, 160),
+                Tuple.Create(txtDescripcion, 400),
+                Tuple.Create(txtPrecioBase, 18),
+                Tuple.Create(txtBuscarServicio, 100));
+
+            if (_soloLectura)
             {
                 btnGuardarServicio.Enabled = false;
                 btnLimpiarServicio.Enabled = false;
@@ -32,23 +47,49 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             }
 
             pnlFormularioServicio.Visible = false;
-            var btnNuevo = Estilos.TemaVisual.BotonAccion("+ Nuevo Servicio");
-            var btnEditar = Estilos.TemaVisual.BotonAccion("Editar Seleccionado", false);
-            bool soloLectura = (rolActual == "Recepcionista" || rolActual == "Tecnico");
-            btnNuevo.Enabled = !soloLectura;
-            btnEditar.Enabled = !soloLectura;
-            btnNuevo.Click += (s, e) => { LimpiarFormulario(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormularioServicio, "Nuevo Servicio"); };
-            btnEditar.Click += (s, e) => { if (_idServicioSeleccionado > 0) Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormularioServicio, "Editar Servicio"); };
-            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListadoServicios, btnNuevo, btnEditar);
+            _btnNuevo = TemaVisual.BotonAccion("+ Nuevo Servicio");
+            _btnEditar = TemaVisual.BotonAccion("Editar Seleccionado", false);
+            _btnNuevo.Enabled = !_soloLectura;
+            _btnEditar.Enabled = !_soloLectura;
+
+            _btnNuevo.Click += (s, e) =>
+            {
+                if (_soloLectura) return;
+                LimpiarFormulario();
+                btnLimpiarServicio.Visible = true;
+                if (TemaVisual.AbrirPanelEnModal(this, pnlFormularioServicio, "Nuevo Servicio", btnGuardarServicio) != DialogResult.OK)
+                {
+                    SincronizarDesdeFilaActual();
+                }
+            };
+
+            _btnEditar.Click += (s, e) =>
+            {
+                if (_soloLectura || _idServicioSeleccionado <= 0) return;
+                SincronizarDesdeFilaActual();
+                btnLimpiarServicio.Visible = false;
+                if (TemaVisual.AbrirPanelEnModal(this, pnlFormularioServicio, "Editar Servicio", btnGuardarServicio) != DialogResult.OK)
+                {
+                    SincronizarDesdeFilaActual();
+                }
+            };
+
+            TemaVisual.CrearBarraAcciones(this, pnlListadoServicios, _btnNuevo, _btnEditar);
         }
 
         private void FrmServicios_Load(object sender, EventArgs e)
         {
+            if (!UiHelpers.ValidarAccesoFormulario(this, AutorizacionBLL.RolesTodos))
+                return;
+
             try
             {
                 CargarCategorias();
                 CargarServicios();
-                LimpiarFormulario();
+                if (_dtServicios == null || _dtServicios.Rows.Count == 0)
+                    LimpiarFormulario();
+                else
+                    SincronizarDesdeFilaActual();
             }
             catch (Exception ex)
             {
@@ -81,9 +122,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             dgvServicios.DataSource = _dtServicios;
 
             if (dgvServicios.Columns["IdCategoriaServicio"] != null)
-            {
                 dgvServicios.Columns["IdCategoriaServicio"].Visible = false;
-            }
             if (dgvServicios.Columns["IdServicio"] != null)
             {
                 dgvServicios.Columns["IdServicio"].HeaderText = "ID";
@@ -111,12 +150,17 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
                 dgvServicios.Columns["PrecioBase"].FillWeight = 55;
             }
             if (dgvServicios.Columns["Activo"] != null)
-            {
                 dgvServicios.Columns["Activo"].FillWeight = 35;
-            }
+
+            FiltroServicios_Changed(null, EventArgs.Empty);
         }
 
         private void dgvServicios_SelectionChanged(object sender, EventArgs e)
+        {
+            SincronizarDesdeFilaActual();
+        }
+
+        private void SincronizarDesdeFilaActual()
         {
             DataRowView rowView = dgvServicios.CurrentRow != null ? dgvServicios.CurrentRow.DataBoundItem as DataRowView : null;
             if (rowView != null)
@@ -131,10 +175,16 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
 
                 txtNombreServicio.Text = fila["Nombre"].ToString();
                 txtDescripcion.Text = fila["Descripcion"].ToString();
-                txtPrecioBase.Text = Convert.ToDecimal(fila["PrecioBase"]).ToString("0.00");
+                txtPrecioBase.Text = UiHelpers.FormatearDecimalInvariante(Convert.ToDecimal(fila["PrecioBase"]));
                 chkServicioActivo.Checked = Convert.ToBoolean(fila["Activo"]);
 
                 lblEstadoEdicion.Text = string.Format("(Editando Servicio ID #{0})", _idServicioSeleccionado);
+                _btnEditar.Enabled = !_soloLectura;
+            }
+            else
+            {
+                _idServicioSeleccionado = 0;
+                _btnEditar.Enabled = false;
             }
         }
 
@@ -142,7 +192,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
         {
             if (_dtServicios == null) return;
 
-            string texto = txtBuscarServicio.Text.Trim().Replace("'", "''");
+            string texto = UiHelpers.EscaparLikeRowFilter(txtBuscarServicio.Text.Trim());
             string categoria = cboFiltroCategoria.Text;
 
             string filtro = "";
@@ -154,7 +204,7 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
             if (!string.IsNullOrEmpty(categoria) && categoria != "Todas las Categorías")
             {
                 if (!string.IsNullOrEmpty(filtro)) filtro += " AND ";
-                filtro += string.Format("Categoria = '{0}'", categoria.Replace("'", "''"));
+                filtro += string.Format("Categoria = '{0}'", UiHelpers.EscaparIgualRowFilter(categoria));
             }
 
             _dtServicios.DefaultView.RowFilter = filtro;
@@ -179,55 +229,63 @@ namespace SistemaServicioTecnico.Vistas.Catalogos
 
         private void btnGuardarServicio_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtNombreServicio.Text))
+            UiHelpers.EjecutarSinReentrada(btnGuardarServicio, () =>
             {
-                MessageBox.Show("El nombre del servicio es obligatorio.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtNombreServicio.Focus();
-                return;
-            }
+                if (_soloLectura) return;
+                if (string.IsNullOrWhiteSpace(txtNombreServicio.Text))
+                {
+                    MessageBox.Show("El nombre del servicio es obligatorio.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtNombreServicio.Focus();
+                    return;
+                }
 
-            if (cboCategoria.SelectedValue == null)
-            {
-                MessageBox.Show("Seleccione una categoría.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+                if (cboCategoria.SelectedValue == null || cboCategoria.SelectedValue is DataRowView)
+                {
+                    MessageBox.Show("Seleccione una categoría.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
-            decimal precio = 0;
-            if (!decimal.TryParse(txtPrecioBase.Text, out precio) || precio < 0)
-            {
-                MessageBox.Show("Ingrese un precio base válido mayor o igual a cero.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtPrecioBase.Focus();
-                return;
-            }
+                decimal precio;
+                if (!UiHelpers.IntentarParsearDecimal(txtPrecioBase.Text, out precio) || precio < 0m)
+                {
+                    MessageBox.Show("Ingrese un precio base numérico válido mayor o igual a cero (use punto decimal).", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtPrecioBase.Focus();
+                    return;
+                }
 
-            try
-            {
-                bool esNuevo = (_idServicioSeleccionado == 0);
-                int idCat = Convert.ToInt32(cboCategoria.SelectedValue);
+                try
+                {
+                    bool esNuevo = (_idServicioSeleccionado == 0);
+                    int idCat = Convert.ToInt32(cboCategoria.SelectedValue);
 
-                _servicioBLL.GuardarServicio(
-                    _idServicioSeleccionado,
-                    idCat,
-                    txtNombreServicio.Text,
-                    txtDescripcion.Text,
-                    precio,
-                    chkServicioActivo.Checked);
+                    var servicio = new Servicio
+                    {
+                        IdServicio = _idServicioSeleccionado,
+                        IdCategoriaServicio = idCat,
+                        Nombre = txtNombreServicio.Text,
+                        Descripcion = txtDescripcion.Text,
+                        PrecioBase = precio,
+                        Activo = chkServicioActivo.Checked
+                    };
 
-                int idActual = _idServicioSeleccionado;
-                CargarServicios();
-                if (esNuevo) LimpiarFormulario();
-                else Estilos.TemaVisual.SeleccionarFilaPorId(dgvServicios, "IdServicio", idActual);
+                    int idGuardado = _servicioBLL.GuardarServicio(servicio);
 
-                MessageBox.Show(
-                    esNuevo ? "Servicio agregado al catálogo correctamente." : "Datos del servicio actualizados correctamente.",
-                    esNuevo ? "Servicio Registrado" : "Servicio Actualizado",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error al guardar servicio: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+                    CargarServicios();
+                    TemaVisual.SeleccionarFilaPorId(dgvServicios, "IdServicio", idGuardado);
+
+                    MessageBox.Show(
+                        esNuevo ? "Servicio agregado al catálogo correctamente." : "Datos del servicio actualizados correctamente.",
+                        esNuevo ? "Servicio Registrado" : "Servicio Actualizado",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    UiHelpers.CerrarModalConExito(btnGuardarServicio);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al guardar servicio: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            });
         }
     }
 }

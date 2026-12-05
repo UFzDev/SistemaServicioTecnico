@@ -24,6 +24,8 @@
             this.btnRegistrarOrden = new System.Windows.Forms.Button();
             this.txtPresupuesto = new System.Windows.Forms.TextBox();
             this.lblPresupuesto = new System.Windows.Forms.Label();
+            this.cboTecnico = new System.Windows.Forms.ComboBox();
+            this.lblTecnico = new System.Windows.Forms.Label();
             this.cboServicioRapido = new System.Windows.Forms.ComboBox();
             this.lblServicioRapido = new System.Windows.Forms.Label();
             this.txtDiagnostico = new System.Windows.Forms.TextBox();
@@ -63,6 +65,8 @@
             this.pnlCapturaOrden.Controls.Add(this.btnRegistrarOrden);
             this.pnlCapturaOrden.Controls.Add(this.txtPresupuesto);
             this.pnlCapturaOrden.Controls.Add(this.lblPresupuesto);
+            this.pnlCapturaOrden.Controls.Add(this.cboTecnico);
+            this.pnlCapturaOrden.Controls.Add(this.lblTecnico);
             this.pnlCapturaOrden.Controls.Add(this.cboServicioRapido);
             this.pnlCapturaOrden.Controls.Add(this.lblServicioRapido);
             this.pnlCapturaOrden.Controls.Add(this.txtDiagnostico);
@@ -82,7 +86,7 @@
             this.pnlCapturaOrden.Controls.Add(this.lblTituloCaptura);
             this.pnlCapturaOrden.Location = new System.Drawing.Point(15, 12);
             this.pnlCapturaOrden.Name = "pnlCapturaOrden";
-            this.pnlCapturaOrden.Size = new System.Drawing.Size(857, 250);
+            this.pnlCapturaOrden.Size = new System.Drawing.Size(857, 296);
             this.pnlCapturaOrden.TabIndex = 0;
             // 
             // lblTituloCaptura
@@ -117,7 +121,7 @@
             this.txtFolio.ReadOnly = true;
             this.txtFolio.Size = new System.Drawing.Size(120, 24);
             this.txtFolio.TabIndex = 2;
-            this.txtFolio.Text = "OS-2026-0006";
+            this.txtFolio.Text = "";
             // 
             // lblCliente
             // 
@@ -243,7 +247,28 @@
             this.txtPresupuesto.Name = "txtPresupuesto";
             this.txtPresupuesto.Size = new System.Drawing.Size(100, 24);
             this.txtPresupuesto.TabIndex = 14;
-            this.txtPresupuesto.Text = "350.00";
+            this.txtPresupuesto.Text = "0.00";
+            // 
+            // lblTecnico
+            // 
+            this.lblTecnico.AutoSize = true;
+            this.lblTecnico.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblTecnico.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblTecnico.Location = new System.Drawing.Point(15, 240);
+            this.lblTecnico.Name = "lblTecnico";
+            this.lblTecnico.Size = new System.Drawing.Size(125, 15);
+            this.lblTecnico.TabIndex = 22;
+            this.lblTecnico.Text = "Técnico Responsable:";
+            // 
+            // cboTecnico
+            // 
+            this.cboTecnico.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboTecnico.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cboTecnico.FormattingEnabled = true;
+            this.cboTecnico.Location = new System.Drawing.Point(18, 258);
+            this.cboTecnico.Name = "cboTecnico";
+            this.cboTecnico.Size = new System.Drawing.Size(347, 23);
+            this.cboTecnico.TabIndex = 23;
             // 
             // lblFallaReportada
             // 
@@ -282,7 +307,7 @@
             this.txtDiagnostico.Location = new System.Drawing.Point(388, 136);
             this.txtDiagnostico.Multiline = true;
             this.txtDiagnostico.Name = "txtDiagnostico";
-            this.txtDiagnostico.Size = new System.Drawing.Size(450, 50);
+            this.txtDiagnostico.Size = new System.Drawing.Size(450, 96);
             this.txtDiagnostico.TabIndex = 18;
             // 
             // btnRegistrarOrden
@@ -293,7 +318,7 @@
             this.btnRegistrarOrden.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRegistrarOrden.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnRegistrarOrden.ForeColor = System.Drawing.Color.White;
-            this.btnRegistrarOrden.Location = new System.Drawing.Point(388, 200);
+            this.btnRegistrarOrden.Location = new System.Drawing.Point(388, 248);
             this.btnRegistrarOrden.Name = "btnRegistrarOrden";
             this.btnRegistrarOrden.Size = new System.Drawing.Size(160, 35);
             this.btnRegistrarOrden.TabIndex = 19;
@@ -309,7 +334,7 @@
             this.btnActualizarOrden.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnActualizarOrden.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnActualizarOrden.ForeColor = System.Drawing.Color.White;
-            this.btnActualizarOrden.Location = new System.Drawing.Point(558, 200);
+            this.btnActualizarOrden.Location = new System.Drawing.Point(558, 248);
             this.btnActualizarOrden.Name = "btnActualizarOrden";
             this.btnActualizarOrden.Size = new System.Drawing.Size(165, 35);
             this.btnActualizarOrden.TabIndex = 20;
@@ -325,7 +350,7 @@
             this.btnLimpiarOrden.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnLimpiarOrden.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.btnLimpiarOrden.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.btnLimpiarOrden.Location = new System.Drawing.Point(733, 200);
+            this.btnLimpiarOrden.Location = new System.Drawing.Point(733, 248);
             this.btnLimpiarOrden.Name = "btnLimpiarOrden";
             this.btnLimpiarOrden.Size = new System.Drawing.Size(105, 35);
             this.btnLimpiarOrden.TabIndex = 21;
@@ -468,6 +493,8 @@
         private System.Windows.Forms.ComboBox cboServicioRapido;
         private System.Windows.Forms.Label lblPresupuesto;
         private System.Windows.Forms.TextBox txtPresupuesto;
+        private System.Windows.Forms.Label lblTecnico;
+        private System.Windows.Forms.ComboBox cboTecnico;
         private System.Windows.Forms.Label lblFallaReportada;
         private System.Windows.Forms.TextBox txtFallaReportada;
         private System.Windows.Forms.Label lblDiagnostico;

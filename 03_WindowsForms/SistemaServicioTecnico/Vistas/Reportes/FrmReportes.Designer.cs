@@ -15,6 +15,10 @@
         {
             System.Windows.Forms.DataGridViewCellStyle dgvHeaderStyle = new System.Windows.Forms.DataGridViewCellStyle();
             this.pnlFiltros = new System.Windows.Forms.Panel();
+            this.lblEstadoFiltro = new System.Windows.Forms.Label();
+            this.cboEstadoFiltro = new System.Windows.Forms.ComboBox();
+            this.lblMetodoFiltro = new System.Windows.Forms.Label();
+            this.cboMetodoFiltro = new System.Windows.Forms.ComboBox();
             this.lblResumen = new System.Windows.Forms.Label();
             this.btnGenerar = new System.Windows.Forms.Button();
             this.dtpFechaFin = new System.Windows.Forms.DateTimePicker();
@@ -33,6 +37,10 @@
 
             this.pnlFiltros.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.pnlFiltros.BackColor = System.Drawing.Color.White;
+            this.pnlFiltros.Controls.Add(this.cboEstadoFiltro);
+            this.pnlFiltros.Controls.Add(this.lblEstadoFiltro);
+            this.pnlFiltros.Controls.Add(this.cboMetodoFiltro);
+            this.pnlFiltros.Controls.Add(this.lblMetodoFiltro);
             this.pnlFiltros.Controls.Add(this.lblResumen);
             this.pnlFiltros.Controls.Add(this.btnGenerar);
             this.pnlFiltros.Controls.Add(this.dtpFechaFin);
@@ -42,7 +50,7 @@
             this.pnlFiltros.Controls.Add(this.cboReporte);
             this.pnlFiltros.Controls.Add(this.lblReporte);
             this.pnlFiltros.Location = new System.Drawing.Point(12, 12);
-            this.pnlFiltros.Size = new System.Drawing.Size(836, 110);
+            this.pnlFiltros.Size = new System.Drawing.Size(836, 126);
 
             this.lblReporte.AutoSize = true;
             this.lblReporte.Font = new System.Drawing.Font("Segoe UI", 9F);
@@ -88,14 +96,34 @@
             this.lblResumen.AutoSize = true;
             this.lblResumen.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.lblResumen.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
-            this.lblResumen.Location = new System.Drawing.Point(18, 74);
+            this.lblResumen.Location = new System.Drawing.Point(18, 94);
             this.lblResumen.Text = "Registros: 0";
+
+            this.lblMetodoFiltro.AutoSize = true;
+            this.lblMetodoFiltro.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblMetodoFiltro.Location = new System.Drawing.Point(345, 66);
+            this.lblMetodoFiltro.Text = "Método Pago:";
+
+            this.cboMetodoFiltro.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboMetodoFiltro.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cboMetodoFiltro.Location = new System.Drawing.Point(348, 86);
+            this.cboMetodoFiltro.Size = new System.Drawing.Size(175, 24);
+
+            this.lblEstadoFiltro.AutoSize = true;
+            this.lblEstadoFiltro.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblEstadoFiltro.Location = new System.Drawing.Point(535, 66);
+            this.lblEstadoFiltro.Text = "Estado Orden:";
+
+            this.cboEstadoFiltro.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboEstadoFiltro.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cboEstadoFiltro.Location = new System.Drawing.Point(538, 86);
+            this.cboEstadoFiltro.Size = new System.Drawing.Size(185, 24);
 
             this.pnlGrid.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.pnlGrid.BackColor = System.Drawing.Color.White;
             this.pnlGrid.Controls.Add(this.dgvReporte);
-            this.pnlGrid.Location = new System.Drawing.Point(12, 132);
-            this.pnlGrid.Size = new System.Drawing.Size(836, 416);
+            this.pnlGrid.Location = new System.Drawing.Point(12, 148);
+            this.pnlGrid.Size = new System.Drawing.Size(836, 400);
 
             this.dgvReporte.AllowUserToAddRows = false;
             this.dgvReporte.AllowUserToDeleteRows = false;
@@ -140,6 +168,10 @@
         private System.Windows.Forms.DateTimePicker dtpFechaFin;
         private System.Windows.Forms.Button btnGenerar;
         private System.Windows.Forms.Label lblResumen;
+        private System.Windows.Forms.Label lblMetodoFiltro;
+        private System.Windows.Forms.ComboBox cboMetodoFiltro;
+        private System.Windows.Forms.Label lblEstadoFiltro;
+        private System.Windows.Forms.ComboBox cboEstadoFiltro;
         private System.Windows.Forms.Panel pnlGrid;
         private System.Windows.Forms.DataGridView dgvReporte;
     }

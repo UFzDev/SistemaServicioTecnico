@@ -7,7 +7,7 @@ FROM dbo.OrdenServicio
 WHERE (IdEstadoOrden = 8 OR IdEstadoOrden = 10) AND Presupuesto > 500.00;
 GO
 
-SELECT IdCliente, Nombre + ' ' + Apellidos AS Cliente, Telefono, Correo, FechaRegistro
+SELECT IdCliente, LTRIM(RTRIM(Nombre + N' ' + ISNULL(Apellidos, N''))) AS Cliente, Telefono, Correo, FechaRegistro
 FROM dbo.Cliente
 WHERE Activo = 1 
   AND Correo LIKE '%@gmail.com' 
@@ -19,7 +19,7 @@ FROM dbo.Refaccion
 WHERE Activo = 1 AND (PrecioVenta >= 1000.00 OR StockMinimo >= 4);
 GO
 
-SELECT IdEmpleado, Nombre + ' ' + Apellidos AS Empleado, Puesto, Correo, FechaIngreso
+SELECT IdEmpleado, LTRIM(RTRIM(Nombre + N' ' + ISNULL(Apellidos, N''))) AS Empleado, Puesto, Correo, FechaIngreso
 FROM dbo.Empleado
 WHERE Activo = 1 
   AND (Puesto = 'Tecnico' OR Puesto = 'Supervisor') 
@@ -116,7 +116,7 @@ GO
 -- 5. Filtros con HAVING
 SELECT 
     c.IdCliente,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     COUNT(o.IdOrdenServicio) AS TotalOrdenes,
     SUM(o.Presupuesto) AS GastoTotalPresupuestado
 FROM dbo.Cliente c
@@ -147,7 +147,7 @@ WHERE FechaEntrega IS NOT NULL;
 GO
 
 SELECT 
-    UPPER(Nombre + ' ' + Apellidos) AS EmpleadoMayusculas,
+    UPPER(LTRIM(RTRIM(Nombre + N' ' + ISNULL(Apellidos, N'')))) AS EmpleadoMayusculas,
     Puesto,
     DATEDIFF(DAY, FechaIngreso, GETDATE()) AS DiasEnEmpresa,
     LEN(Correo) AS LongitudCorreo
@@ -174,7 +174,7 @@ GO
 -- 7. Consultas INNER JOIN
 SELECT 
     o.Folio,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     m.Nombre + ' ' + eq.Modelo AS Dispositivo,
     e.Nombre AS EstadoOrden,
     o.Presupuesto
@@ -187,7 +187,7 @@ GO
 
 SELECT 
     u.NombreUsuario,
-    emp.Nombre + ' ' + emp.Apellidos AS Empleado,
+    LTRIM(RTRIM(emp.Nombre + N' ' + ISNULL(emp.Apellidos, N''))) AS Empleado,
     emp.Puesto,
     r.Nombre AS Rol
 FROM dbo.Usuario u
@@ -198,7 +198,7 @@ GO
 
 SELECT 
     v.Folio AS FolioVenta,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     r.Nombre AS Refaccion,
     dv.Cantidad,
     dv.PrecioUnitario,
@@ -237,7 +237,7 @@ GO
 -- 8. Consultas LEFT JOIN
 SELECT 
     c.IdCliente,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     c.Telefono,
     c.Correo,
     o.Folio AS OrdenAsociada
@@ -251,7 +251,7 @@ SELECT
     m.Nombre AS Marca,
     eq.Modelo,
     eq.NumeroSerie,
-    c.Nombre + ' ' + c.Apellidos AS Propietario
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Propietario
 FROM dbo.Equipo eq
 INNER JOIN dbo.Marca m ON eq.IdMarca = m.IdMarca
 INNER JOIN dbo.Cliente c ON eq.IdCliente = c.IdCliente
@@ -274,12 +274,12 @@ GO
 -- 9. Consultas con 5 o mas tablas
 SELECT 
     o.Folio,
-    c.Nombre + ' ' + c.Apellidos AS Cliente,
+    LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente,
     te.Nombre AS CategoriaDispositivo,
     m.Nombre AS Marca,
     eq.Modelo,
     eo.Nombre AS EstadoActual,
-    emp.Nombre + ' ' + emp.Apellidos AS Recepcionista,
+    LTRIM(RTRIM(emp.Nombre + N' ' + ISNULL(emp.Apellidos, N''))) AS Recepcionista,
     o.Presupuesto
 FROM dbo.OrdenServicio o
 INNER JOIN dbo.Cliente c ON o.IdCliente = c.IdCliente
@@ -312,12 +312,12 @@ FROM dbo.Refaccion
 WHERE PrecioVenta > (SELECT AVG(PrecioVenta) FROM dbo.Refaccion);
 GO
 
-SELECT IdCliente, Nombre + ' ' + Apellidos AS Cliente, Telefono
+SELECT IdCliente, LTRIM(RTRIM(Nombre + N' ' + ISNULL(Apellidos, N''))) AS Cliente, Telefono
 FROM dbo.Cliente
 WHERE IdCliente IN (SELECT DISTINCT IdCliente FROM dbo.VentaRefaccion WHERE Estado = N'Confirmada');
 GO
 
-SELECT c.IdCliente, c.Nombre + ' ' + c.Apellidos AS Cliente
+SELECT c.IdCliente, LTRIM(RTRIM(c.Nombre + N' ' + ISNULL(c.Apellidos, N''))) AS Cliente
 FROM dbo.Cliente c
 WHERE EXISTS (
     SELECT 1 
@@ -336,11 +336,11 @@ WHERE r.PrecioVenta > (
 GO
 
 -- 11. Operadores SET
-SELECT Nombre + ' ' + Apellidos AS Persona, Telefono, 'Cliente' AS Tipo
+SELECT LTRIM(RTRIM(Nombre + N' ' + ISNULL(Apellidos, N''))) AS Persona, Telefono, 'Cliente' AS Tipo
 FROM dbo.Cliente
 WHERE Telefono IS NOT NULL
 UNION
-SELECT Nombre + ' ' + Apellidos AS Persona, Telefono, 'Empleado' AS Tipo
+SELECT LTRIM(RTRIM(Nombre + N' ' + ISNULL(Apellidos, N''))) AS Persona, Telefono, 'Empleado' AS Tipo
 FROM dbo.Empleado
 WHERE Telefono IS NOT NULL;
 GO

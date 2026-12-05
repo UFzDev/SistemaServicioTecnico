@@ -32,8 +32,10 @@
             this.lblUsuario = new System.Windows.Forms.Label();
             this.cboPuesto = new System.Windows.Forms.ComboBox();
             this.lblPuesto = new System.Windows.Forms.Label();
-            this.txtEmpleado = new System.Windows.Forms.TextBox();
-            this.lblEmpleado = new System.Windows.Forms.Label();
+            this.txtApellidos = new System.Windows.Forms.TextBox();
+            this.lblApellidos = new System.Windows.Forms.Label();
+            this.txtNombre = new System.Windows.Forms.TextBox();
+            this.lblNombre = new System.Windows.Forms.Label();
             this.lblTitulo = new System.Windows.Forms.Label();
             this.pnlListado = new System.Windows.Forms.Panel();
             this.txtBuscar = new System.Windows.Forms.TextBox();
@@ -63,8 +65,10 @@
             this.pnlFormulario.Controls.Add(this.lblUsuario);
             this.pnlFormulario.Controls.Add(this.cboPuesto);
             this.pnlFormulario.Controls.Add(this.lblPuesto);
-            this.pnlFormulario.Controls.Add(this.txtEmpleado);
-            this.pnlFormulario.Controls.Add(this.lblEmpleado);
+            this.pnlFormulario.Controls.Add(this.txtApellidos);
+            this.pnlFormulario.Controls.Add(this.lblApellidos);
+            this.pnlFormulario.Controls.Add(this.txtNombre);
+            this.pnlFormulario.Controls.Add(this.lblNombre);
             this.pnlFormulario.Controls.Add(this.lblTitulo);
             this.pnlFormulario.Location = new System.Drawing.Point(15, 12);
             this.pnlFormulario.Name = "pnlFormulario";
@@ -82,34 +86,53 @@
             this.lblTitulo.TabIndex = 0;
             this.lblTitulo.Text = "🔐 Administración de Usuarios, Roles y Personal";
             // 
-            // lblEmpleado
+            // lblNombre
             // 
-            this.lblEmpleado.AutoSize = true;
-            this.lblEmpleado.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.lblEmpleado.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
-            this.lblEmpleado.Location = new System.Drawing.Point(15, 42);
-            this.lblEmpleado.Name = "lblEmpleado";
-            this.lblEmpleado.Size = new System.Drawing.Size(145, 15);
-            this.lblEmpleado.TabIndex = 1;
-            this.lblEmpleado.Text = "Nombre del Empleado: *";
+            this.lblNombre.AutoSize = true;
+            this.lblNombre.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblNombre.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblNombre.Location = new System.Drawing.Point(15, 42);
+            this.lblNombre.Name = "lblNombre";
+            this.lblNombre.Size = new System.Drawing.Size(70, 15);
+            this.lblNombre.TabIndex = 1;
+            this.lblNombre.Text = "Nombre(s): *";
             // 
-            // txtEmpleado
+            // txtNombre
             // 
-            this.txtEmpleado.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.txtEmpleado.Location = new System.Drawing.Point(18, 60);
-            this.txtEmpleado.Name = "txtEmpleado";
-            this.txtEmpleado.Size = new System.Drawing.Size(270, 24);
-            this.txtEmpleado.TabIndex = 2;
+            this.txtNombre.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtNombre.Location = new System.Drawing.Point(18, 60);
+            this.txtNombre.Name = "txtNombre";
+            this.txtNombre.Size = new System.Drawing.Size(175, 24);
+            this.txtNombre.TabIndex = 2;
+            // 
+            // lblApellidos
+            // 
+            this.lblApellidos.AutoSize = true;
+            this.lblApellidos.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblApellidos.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblApellidos.Location = new System.Drawing.Point(203, 42);
+            this.lblApellidos.Name = "lblApellidos";
+            this.lblApellidos.Size = new System.Drawing.Size(65, 15);
+            this.lblApellidos.TabIndex = 3;
+            this.lblApellidos.Text = "Apellidos: *";
+            // 
+            // txtApellidos
+            // 
+            this.txtApellidos.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtApellidos.Location = new System.Drawing.Point(205, 60);
+            this.txtApellidos.Name = "txtApellidos";
+            this.txtApellidos.Size = new System.Drawing.Size(195, 24);
+            this.txtApellidos.TabIndex = 4;
             // 
             // lblPuesto
             // 
             this.lblPuesto.AutoSize = true;
             this.lblPuesto.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblPuesto.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
-            this.lblPuesto.Location = new System.Drawing.Point(302, 42);
+            this.lblPuesto.Location = new System.Drawing.Point(410, 42);
             this.lblPuesto.Name = "lblPuesto";
             this.lblPuesto.Size = new System.Drawing.Size(96, 15);
-            this.lblPuesto.TabIndex = 3;
+            this.lblPuesto.TabIndex = 5;
             this.lblPuesto.Text = "Puesto Laboral:";
             // 
             // cboPuesto
@@ -117,50 +140,50 @@
             this.cboPuesto.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cboPuesto.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.cboPuesto.FormattingEnabled = true;
-            this.cboPuesto.Location = new System.Drawing.Point(305, 60);
+            this.cboPuesto.Location = new System.Drawing.Point(412, 60);
             this.cboPuesto.Name = "cboPuesto";
-            this.cboPuesto.Size = new System.Drawing.Size(185, 24);
-            this.cboPuesto.TabIndex = 4;
+            this.cboPuesto.Size = new System.Drawing.Size(140, 24);
+            this.cboPuesto.TabIndex = 6;
             // 
             // lblUsuario
             // 
             this.lblUsuario.AutoSize = true;
             this.lblUsuario.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblUsuario.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
-            this.lblUsuario.Location = new System.Drawing.Point(502, 42);
+            this.lblUsuario.Location = new System.Drawing.Point(562, 42);
             this.lblUsuario.Name = "lblUsuario";
             this.lblUsuario.Size = new System.Drawing.Size(118, 15);
-            this.lblUsuario.TabIndex = 5;
+            this.lblUsuario.TabIndex = 7;
             this.lblUsuario.Text = "Usuario de Acceso: *";
             // 
             // txtUsuario
             // 
             this.txtUsuario.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.txtUsuario.Location = new System.Drawing.Point(505, 60);
+            this.txtUsuario.Location = new System.Drawing.Point(564, 60);
             this.txtUsuario.Name = "txtUsuario";
-            this.txtUsuario.Size = new System.Drawing.Size(160, 24);
-            this.txtUsuario.TabIndex = 6;
+            this.txtUsuario.Size = new System.Drawing.Size(135, 24);
+            this.txtUsuario.TabIndex = 8;
             // 
             // lblContrasena
             // 
             this.lblContrasena.AutoSize = true;
             this.lblContrasena.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.lblContrasena.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
-            this.lblContrasena.Location = new System.Drawing.Point(678, 42);
+            this.lblContrasena.Location = new System.Drawing.Point(708, 42);
             this.lblContrasena.Name = "lblContrasena";
             this.lblContrasena.Size = new System.Drawing.Size(70, 15);
-            this.lblContrasena.TabIndex = 7;
+            this.lblContrasena.TabIndex = 9;
             this.lblContrasena.Text = "Contraseña:";
             // 
             // txtContrasena
             // 
             this.txtContrasena.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.txtContrasena.Location = new System.Drawing.Point(680, 60);
+            this.txtContrasena.Location = new System.Drawing.Point(710, 60);
             this.txtContrasena.Name = "txtContrasena";
             this.txtContrasena.PasswordChar = '*';
-            this.txtContrasena.Size = new System.Drawing.Size(158, 24);
-            this.txtContrasena.TabIndex = 8;
-            this.txtContrasena.Text = "admin123";
+            this.txtContrasena.Size = new System.Drawing.Size(128, 24);
+            this.txtContrasena.TabIndex = 10;
+            this.txtContrasena.Text = "";
             // 
             // lblRol
             // 
@@ -343,8 +366,10 @@
 
         private System.Windows.Forms.Panel pnlFormulario;
         private System.Windows.Forms.Label lblTitulo;
-        private System.Windows.Forms.Label lblEmpleado;
-        private System.Windows.Forms.TextBox txtEmpleado;
+        private System.Windows.Forms.Label lblNombre;
+        private System.Windows.Forms.TextBox txtNombre;
+        private System.Windows.Forms.Label lblApellidos;
+        private System.Windows.Forms.TextBox txtApellidos;
         private System.Windows.Forms.Label lblPuesto;
         private System.Windows.Forms.ComboBox cboPuesto;
         private System.Windows.Forms.Label lblUsuario;

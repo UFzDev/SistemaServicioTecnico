@@ -6,110 +6,83 @@ namespace SistemaServicioTecnico.DAL
 {
     public class ReporteAuditoriaDAL
     {
-        private DataTable EjecutarConsulta(string sql)
-        {
-            DataTable dt = new DataTable();
-            using (SqlConnection con = ConexionBD.CrearConexion())
-            {
-                using (SqlCommand cmd = new SqlCommand(sql, con))
-                {
-                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    {
-                        da.Fill(dt);
-                    }
-                }
-            }
-            return dt;
-        }
-
         public DataTable ObtenerReporteIngresosMensuales()
         {
-            return EjecutarConsulta(
-                "SELECT * FROM dbo.vw_ReporteIngresosMensuales ORDER BY Anio DESC, MesNumero DESC;");
+            return ConexionBD.EjecutarConsultaTabla(
+                "SELECT * FROM dbo.vw_ReporteIngresosMensuales ORDER BY Anio DESC, MesNumero DESC;",
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos);
         }
 
-        public DataTable ObtenerReporteIngresosPeriodo(DateTime fechaInicio, DateTime fechaFin)
+        public DataTable ObtenerReporteIngresosPeriodo(DateTime fechaInicio, DateTime fechaFin, int? idMetodoPago = null)
         {
-            DataTable dt = new DataTable();
-            using (SqlConnection con = ConexionBD.CrearConexion())
-            {
-                using (SqlCommand cmd = new SqlCommand("dbo.usp_ReporteIngresosPeriodo", con))
+            return ConexionBD.EjecutarConsultaTabla(
+                "dbo.usp_ReporteIngresosPeriodo",
+                cmd =>
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@FechaInicio", fechaInicio.Date);
-                    cmd.Parameters.AddWithValue("@FechaFin", fechaFin.Date.AddDays(1).AddSeconds(-1));
-                    cmd.Parameters.AddWithValue("@IdMetodoPago", DBNull.Value);
-
-                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    {
-                        da.Fill(dt);
-                    }
-                }
-            }
-            return dt;
+                    ConexionBD.AgregarParametro(cmd, "@FechaInicio", SqlDbType.DateTime2, fechaInicio.Date);
+                    ConexionBD.AgregarParametro(cmd, "@FechaFin", SqlDbType.DateTime2, fechaFin.Date);
+                    ConexionBD.AgregarParametro(
+                        cmd,
+                        "@IdMetodoPago",
+                        SqlDbType.Int,
+                        idMetodoPago.HasValue && idMetodoPago.Value > 0 ? (object)idMetodoPago.Value : DBNull.Value);
+                },
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos,
+                commandType: CommandType.StoredProcedure);
         }
 
-        public DataTable ObtenerReporteOrdenesPeriodo(DateTime fechaInicio, DateTime fechaFin)
+        public DataTable ObtenerReporteOrdenesPeriodo(DateTime fechaInicio, DateTime fechaFin, int? idEstadoOrden = null)
         {
-            DataTable dt = new DataTable();
-            using (SqlConnection con = ConexionBD.CrearConexion())
-            {
-                using (SqlCommand cmd = new SqlCommand("dbo.usp_ReporteOrdenesPeriodo", con))
+            return ConexionBD.EjecutarConsultaTabla(
+                "dbo.usp_ReporteOrdenesPeriodo",
+                cmd =>
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@FechaInicio", fechaInicio.Date);
-                    cmd.Parameters.AddWithValue("@FechaFin", fechaFin.Date.AddDays(1).AddSeconds(-1));
-                    cmd.Parameters.AddWithValue("@IdEstadoOrden", DBNull.Value);
-
-                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    {
-                        da.Fill(dt);
-                    }
-                }
-            }
-            return dt;
+                    ConexionBD.AgregarParametro(cmd, "@FechaInicio", SqlDbType.DateTime2, fechaInicio.Date);
+                    ConexionBD.AgregarParametro(cmd, "@FechaFin", SqlDbType.DateTime2, fechaFin.Date);
+                    ConexionBD.AgregarParametro(
+                        cmd,
+                        "@IdEstadoOrden",
+                        SqlDbType.Int,
+                        idEstadoOrden.HasValue && idEstadoOrden.Value > 0 ? (object)idEstadoOrden.Value : DBNull.Value);
+                },
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos,
+                commandType: CommandType.StoredProcedure);
         }
 
         public DataTable ObtenerTopServicios()
         {
-            return EjecutarConsulta(
-                "SELECT * FROM dbo.vw_TopServiciosSolicitados ORDER BY TotalRecaudado DESC;");
+            return ConexionBD.EjecutarConsultaTabla(
+                "SELECT * FROM dbo.vw_TopServiciosSolicitados ORDER BY TotalRecaudado DESC;",
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos);
         }
 
         public DataTable ObtenerRendimientoTecnicos()
         {
-            return EjecutarConsulta(
-                "SELECT * FROM dbo.vw_RendimientoTecnicos ORDER BY OrdenesEntregadas DESC;");
+            return ConexionBD.EjecutarConsultaTabla(
+                "SELECT * FROM dbo.vw_RendimientoTecnicos ORDER BY OrdenesEntregadas DESC;",
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos);
         }
 
         public DataTable ObtenerStockAlerta()
         {
-            return EjecutarConsulta(
-                "SELECT * FROM dbo.vw_InventarioStockAlerta ORDER BY Existencia ASC;");
+            return ConexionBD.EjecutarConsultaTabla(
+                "SELECT * FROM dbo.vw_InventarioStockAlerta ORDER BY Existencia ASC;",
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos);
         }
 
         public DataTable ObtenerExpedienteClientes()
         {
-            return EjecutarConsulta(
-                "SELECT * FROM dbo.vw_ExpedienteCliente ORDER BY TotalPagadoHistorico DESC;");
+            return ConexionBD.EjecutarConsultaTabla(
+                "SELECT * FROM dbo.vw_ExpedienteCliente ORDER BY TotalPagadoHistorico DESC;",
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos);
         }
 
         public DataTable ObtenerAuditoria()
         {
-            const string sql = @"
-                SELECT 
-                    a.IdAuditoria AS ID, 
-                    ISNULL(u.NombreUsuario, 'Trigger SQL') AS Usuario, 
-                    a.TablaAfectada AS Tabla, 
-                    a.IdRegistro AS Registro, 
-                    a.Operacion, 
-                    ISNULL(a.ValorAnterior, '-') AS ValorAnterior, 
-                    ISNULL(a.ValorNuevo, '-') AS ValorNuevo, 
-                    CONVERT(VARCHAR(19), a.FechaEvento, 120) AS Fecha 
-                FROM dbo.Auditoria a 
-                LEFT JOIN dbo.Usuario u ON a.IdUsuario = u.IdUsuario 
-                ORDER BY a.IdAuditoria DESC;";
-            return EjecutarConsulta(sql);
+            return ConexionBD.EjecutarConsultaTabla(
+                "dbo.usp_ObtenerAuditoria",
+                timeoutSegundos: ConexionBD.TimeoutReportesSegundos,
+                commandType: CommandType.StoredProcedure);
         }
     }
 }

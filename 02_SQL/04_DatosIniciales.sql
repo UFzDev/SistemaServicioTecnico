@@ -107,7 +107,8 @@ BEGIN
     (N'Administrador', N'Acceso total a todos los módulos, auditoría, configuración y seguridad', 1),
     (N'Supervisor', N'Supervisión técnica, reportes analíticos y autorización de presupuestos', 1),
     (N'Recepcionista', N'Atención a clientes, recepción de equipos, entrega y cobro', 1),
-    (N'Tecnico', N'Diagnóstico, reparación de órdenes y solicitud de refacciones', 1);
+    (N'Tecnico', N'Diagnóstico, reparación de órdenes y solicitud de refacciones', 1),
+    (N'Auditor', N'Auditoría de operaciones, bitácora del sistema y reportes gerenciales en solo lectura', 1);
 END
 GO
 
@@ -128,21 +129,69 @@ BEGIN
 END
 GO
 
--- 4. Usuarios del Sistema (asociados a empleados con roles)
+-- 4. Usuarios del Sistema (asociados a empleados con roles, salt único y SHA2_512 1000 rondas UTF-16LE)
+-- Credenciales iniciales de prueba (ASCII sin espacios ni acentos):
+--   1. admin     / admin123          (Administrador)
+--   2. cmendoza  / Sup#2026!Mendoza  (Supervisor)
+--   3. asanchez  / Rec#2026!Sanchez  (Recepcionista)
+--   4. prios     / Rec#2026!Rios     (Recepcionista)
+--   5. jmartinez / Tec#2026!Martinez (Tecnico)
+--   6. lgarcia   / Tec#2026!Garcia   (Tecnico)
+--   7. dperez    / Tec#2026!Perez    (Tecnico)
+--   8. enavarro  / Tec#2026!Navarro  (Tecnico)
+--   9. rcruz     / Aud#2026!Cruz     (Auditor)
+--  10. fvega     / Tec#2026!Vega     (Tecnico - Inactivo)
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario)
 BEGIN
-    DECLARE @HashComun VARBINARY(256) = HASHBYTES('SHA2_256', 'admin123');
+    DECLARE @SeedUsuarios TABLE (
+        IdEmpleado INT PRIMARY KEY,
+        NombreUsuario NVARCHAR(80) NOT NULL,
+        ContrasenaPlano NVARCHAR(256) NOT NULL,
+        Activo BIT NOT NULL
+    );
 
-    INSERT INTO dbo.Usuario (IdEmpleado, NombreUsuario, HashContrasena, SaltContrasena, FechaAlta, Activo)
-    SELECT IdEmpleado, 
-           LOWER(SUBSTRING(Nombre,1,1) + Apellidos), 
-           @HashComun, 
-           NULL, 
-           SYSDATETIME(), 
-           Activo
-    FROM dbo.Empleado;
+    INSERT INTO @SeedUsuarios (IdEmpleado, NombreUsuario, ContrasenaPlano, Activo) VALUES
+    (1,  N'admin',     N'admin123',          1),
+    (2,  N'cmendoza',  N'Sup#2026!Mendoza',  1),
+    (3,  N'asanchez',  N'Rec#2026!Sanchez',  1),
+    (4,  N'prios',     N'Rec#2026!Rios',     1),
+    (5,  N'jmartinez', N'Tec#2026!Martinez', 1),
+    (6,  N'lgarcia',   N'Tec#2026!Garcia',   1),
+    (7,  N'dperez',    N'Tec#2026!Perez',    1),
+    (8,  N'enavarro',  N'Tec#2026!Navarro',  1),
+    (9,  N'rcruz',     N'Aud#2026!Cruz',     1),
+    (10, N'fvega',     N'Tec#2026!Vega',     0);
 
-    -- Asignar roles correspondientes
+    DECLARE @CurIdEmp INT, @CurUser NVARCHAR(80), @CurPass NVARCHAR(256), @CurActivo BIT;
+    DECLARE @Salt VARBINARY(64), @Hash VARBINARY(64), @Ronda INT;
+
+    DECLARE cur_usr CURSOR LOCAL FAST_FORWARD FOR
+        SELECT IdEmpleado, NombreUsuario, ContrasenaPlano, Activo FROM @SeedUsuarios ORDER BY IdEmpleado;
+
+    OPEN cur_usr;
+    FETCH NEXT FROM cur_usr INTO @CurIdEmp, @CurUser, @CurPass, @CurActivo;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        SET @Salt = CRYPT_GEN_RANDOM(32);
+        SET @Hash = HASHBYTES('SHA2_512', @Salt + CAST(@CurPass AS VARBINARY(MAX)));
+        SET @Ronda = 1;
+        WHILE @Ronda <= 999
+        BEGIN
+            SET @Hash = HASHBYTES('SHA2_512', @Hash + @Salt);
+            SET @Ronda = @Ronda + 1;
+        END
+
+        INSERT INTO dbo.Usuario (IdEmpleado, NombreUsuario, HashContrasena, SaltContrasena, FechaAlta, Activo)
+        VALUES (@CurIdEmp, @CurUser, @Hash, @Salt, SYSDATETIME(), @CurActivo);
+
+        FETCH NEXT FROM cur_usr INTO @CurIdEmp, @CurUser, @CurPass, @CurActivo;
+    END
+
+    CLOSE cur_usr;
+    DEALLOCATE cur_usr;
+
+    -- Asignar roles correspondientes (Auditor mapeado al rol Auditor)
     INSERT INTO dbo.UsuarioRol (IdUsuario, IdRol, FechaAsignacion)
     SELECT u.IdUsuario, r.IdRol, SYSDATETIME()
     FROM dbo.Usuario u
@@ -151,11 +200,9 @@ BEGIN
         (e.Puesto = N'Administrador' AND r.Nombre = N'Administrador') OR
         (e.Puesto = N'Supervisor' AND r.Nombre = N'Supervisor') OR
         (e.Puesto = N'Recepcionista' AND r.Nombre = N'Recepcionista') OR
-        (e.Puesto IN (N'Tecnico', N'Auditor') AND r.Nombre = N'Tecnico')
+        (e.Puesto = N'Tecnico' AND r.Nombre = N'Tecnico') OR
+        (e.Puesto = N'Auditor' AND r.Nombre = N'Auditor')
     );
-
-    -- Asegurar usuario exacto 'admin'
-    UPDATE dbo.Usuario SET NombreUsuario = N'admin' WHERE IdEmpleado = (SELECT TOP 1 IdEmpleado FROM dbo.Empleado WHERE Correo = N'admin@serviciotecnico.com');
 END
 GO
 
@@ -327,14 +374,14 @@ GO
 IF NOT EXISTS (SELECT 1 FROM dbo.OrdenServicio)
 BEGIN
     INSERT INTO dbo.OrdenServicio (Folio, IdCliente, IdEquipo, IdEstadoOrden, IdUsuarioRecepcion, FechaRecepcion, FechaPrometida, FechaEntrega, FallaReportada, Observaciones, Presupuesto, PresupuestoAutorizado, FechaAutorizacion, DiagnosticoGeneral) VALUES
-    (N'ORD-2026-0001', 1, 1, 8, 3, '2026-02-01 09:30', '2026-02-03 18:00', '2026-02-03 16:30', N'Sobrecalentamiento y ventilador ruidoso al jugar', N'Carcasa con rayones leves', 750.00, 1, '2026-02-01 12:00', N'Disipador obstruido por polvo y pasta térmica seca'),
-    (N'ORD-2026-0002', 2, 3, 8, 3, '2026-02-05 10:15', '2026-02-07 14:00', '2026-02-06 17:00', N'Extremadamente lenta al iniciar Windows y abrir programas', N'Cargador original incluido', 1080.00, 1, '2026-02-05 15:30', N'Disco duro mecánico al 100% de uso con sectores defectuosos'),
-    (N'ORD-2026-0003', 3, 5, 8, 4, '2026-02-10 11:00', '2026-02-12 18:00', '2026-02-12 15:00', N'La computadora enciende pero no da video en monitor', N'Gabinete con panel de cristal templado', 650.00, 1, '2026-02-10 14:00', N'Módulos de memoria RAM sulfatados y BIOS desconfigurada'),
+    (N'ORD-2026-0001', 1, 1, 8, 3, '2026-02-01 09:30', '2026-02-03 18:00', '2026-02-03 16:30', N'Sobrecalentamiento y ventilador ruidoso al jugar', N'Carcasa con rayones leves', 970.00, 1, '2026-02-01 12:00', N'Disipador obstruido por polvo y pasta térmica seca'),
+    (N'ORD-2026-0002', 2, 3, 8, 3, '2026-02-05 10:15', '2026-02-07 14:00', '2026-02-06 17:00', N'Extremadamente lenta al iniciar Windows y abrir programas', N'Cargador original incluido', 1480.00, 1, '2026-02-05 15:30', N'Disco duro mecánico al 100% de uso con sectores defectuosos'),
+    (N'ORD-2026-0003', 3, 5, 8, 4, '2026-02-10 11:00', '2026-02-12 18:00', '2026-02-12 15:00', N'La computadora enciende pero no da video en monitor', N'Gabinete con panel de cristal templado', 870.00, 1, '2026-02-10 14:00', N'Módulos de memoria RAM sulfatados y BIOS desconfigurada'),
     (N'ORD-2026-0004', 4, 6, 8, 3, '2026-02-14 16:20', '2026-02-16 19:00', '2026-02-16 11:00', N'Ventana emergente de virus y publicidad en Chrome', N'Equipo corporativo', 300.00, 1, '2026-02-14 17:00', N'Adware y extensiones maliciosas instaladas'),
-    (N'ORD-2026-0005', 5, 7, 8, 4, '2026-02-20 12:45', '2026-02-24 18:00', '2026-02-23 18:30', N'Consola se apaga de golpe a los 15 minutos de juego', N'Sin cables incluidos', 650.00, 1, '2026-02-20 16:00', N'Metal líquido desplazado y disipador tapado de pelusa'),
+    (N'ORD-2026-0005', 5, 7, 8, 4, '2026-02-20 12:45', '2026-02-24 18:00', '2026-02-23 18:30', N'Consola se apaga de golpe a los 15 minutos de juego', N'Sin cables incluidos', 870.00, 1, '2026-02-20 16:00', N'Metal líquido desplazado y disipador tapado de pelusa'),
     (N'ORD-2026-0006', 6, 8, 8, 3, '2026-02-25 10:00', '2026-02-27 15:00', '2026-02-26 14:00', N'Pantalla parpadea con líneas horizontales', N'Equipo en excelente estado estético', 150.00, 1, '2026-02-25 12:00', N'Flexor de video flojo, reajuste y pruebas ok'),
     (N'ORD-2026-0007', 7, 9, 8, 4, '2026-03-01 11:30', '2026-03-02 18:00', '2026-03-02 17:00', N'No carga la batería a menos que se presione el cable', N'Sin funda', 450.00, 1, '2026-03-01 13:00', N'Pelusa compactada en puerto USB-C y pin sulfatado'),
-    (N'ORD-2026-0008', 8, 10, 8, 3, '2026-03-05 14:10', '2026-03-08 19:00', '2026-03-07 18:00', N'Optimización general y mantenimiento antes de torneo', N'Laptop de alta gama', 650.00, 1, '2026-03-05 16:00', N'Mantenimiento térmico profundo ok'),
+    (N'ORD-2026-0008', 8, 10, 8, 3, '2026-03-05 14:10', '2026-03-08 19:00', '2026-03-07 18:00', N'Optimización general y mantenimiento antes de torneo', N'Laptop de alta gama', 870.00, 1, '2026-03-05 16:00', N'Mantenimiento térmico profundo ok'),
     (N'ORD-2026-0009', 9, 11, 8, 4, '2026-03-10 09:00', '2026-03-12 18:00', '2026-03-11 16:00', N'Reinicio constante en pantalla azul de Windows', N'CPU de oficina', 400.00, 1, '2026-03-10 11:30', N'Corrupción de archivos del sistema operativo por corte de luz'),
     (N'ORD-2026-0010', 10, 12, 8, 3, '2026-03-15 13:20', '2026-03-17 18:00', '2026-03-17 12:00', N'Instalación de paquetería de diseño y antivirus', N'Incluye cargador', 400.00, 1, '2026-03-15 15:00', N'Formateo e instalación limpia con software autorizado'),
     (N'ORD-2026-0011', 11, 13, 7, 4, '2026-03-20 15:00', '2026-03-23 18:00', NULL, N'El lector de discos no expulsa los juegos', N'Consola PS4', 550.00, 1, '2026-03-20 17:00', N'Mecanismo de rodillos atorado, reparado y probado'),
@@ -412,7 +459,7 @@ BEGIN
 END
 GO
 
--- 13. Orden - Refacción (15 refacciones consumidas en órdenes)
+-- 13. Orden - Refacción (13 refacciones consumidas en órdenes autorizadas; órdenes 19-20 sin autorización no consumen piezas)
 IF NOT EXISTS (SELECT 1 FROM dbo.OrdenRefaccion)
 BEGIN
     INSERT INTO dbo.OrdenRefaccion (IdOrdenServicio, IdRefaccion, Cantidad, PrecioUnitario, FechaConsumo) VALUES
@@ -428,9 +475,7 @@ BEGIN
     (11, 10, 1, 220.00, '2026-03-22 14:00'),
     (13, 13, 1, 340.00, '2026-03-30 12:00'),
     (14, 12, 1, 780.00, '2026-04-02 15:00'),
-    (15, 8, 1, 1100.00, '2026-04-04 16:00'),
-    (19, 10, 1, 220.00, '2026-04-16 14:00'),
-    (20, 11, 1, 1450.00, '2026-04-19 15:00');
+    (15, 8, 1, 1100.00, '2026-04-04 16:00');
 END
 GO
 
@@ -534,18 +579,18 @@ BEGIN
 END
 GO
 
--- 17. Pagos Registrados (20 pagos asociados a órdenes y ventas)
+-- 17. Pagos Registrados (24 pagos cuadrados al 100%: 10 órdenes entregadas + 14 ventas confirmadas; venta 15 Borrador sin pagos)
 IF NOT EXISTS (SELECT 1 FROM dbo.Pago)
 BEGIN
     INSERT INTO dbo.Pago (IdOrdenServicio, IdVentaRefaccion, IdMetodoPago, IdUsuario, Importe, FechaPago, Referencia, Estado) VALUES
-    (1, NULL, 1, 3, 750.00, '2026-02-03 16:30', N'Cobro en caja', N'Aplicado'),
-    (2, NULL, 2, 3, 1080.00, '2026-02-06 17:00', N'Tarjeta BBVA aut. 91028', N'Aplicado'),
-    (3, NULL, 1, 4, 650.00, '2026-02-12 15:00', N'Efectivo exacto', N'Aplicado'),
+    (1, NULL, 1, 3, 970.00, '2026-02-03 16:30', N'Cobro en caja (servicios + refacción)', N'Aplicado'),
+    (2, NULL, 2, 3, 1480.00, '2026-02-06 17:00', N'Tarjeta BBVA aut. 91028', N'Aplicado'),
+    (3, NULL, 1, 4, 870.00, '2026-02-12 15:00', N'Efectivo exacto', N'Aplicado'),
     (4, NULL, 4, 3, 300.00, '2026-02-16 11:00', N'SPEI Santander 481920', N'Aplicado'),
-    (5, NULL, 3, 4, 650.00, '2026-02-23 18:30', N'Tarjeta Banamex aut. 11029', N'Aplicado'),
+    (5, NULL, 3, 4, 870.00, '2026-02-23 18:30', N'Tarjeta Banamex aut. 11029', N'Aplicado'),
     (6, NULL, 1, 3, 150.00, '2026-02-26 14:00', N'Cobro diagnóstico', N'Aplicado'),
     (7, NULL, 1, 4, 450.00, '2026-03-02 17:00', N'Efectivo', N'Aplicado'),
-    (8, NULL, 2, 3, 650.00, '2026-03-07 18:00', N'Tarjeta HSBC aut. 55019', N'Aplicado'),
+    (8, NULL, 2, 3, 870.00, '2026-03-07 18:00', N'Tarjeta HSBC aut. 55019', N'Aplicado'),
     (9, NULL, 4, 4, 400.00, '2026-03-11 16:00', N'SPEI BBVA 990182', N'Aplicado'),
     (10, NULL, 1, 3, 400.00, '2026-03-17 12:00', N'Efectivo', N'Aplicado'),
     (NULL, 1, 1, 3, 680.00, '2026-02-04 11:00', N'Mostrador efectivo', N'Aplicado'),
@@ -557,11 +602,15 @@ BEGIN
     (NULL, 7, 3, 4, 1150.00, '2026-03-12 18:00', N'Tarjeta crédito', N'Aplicado'),
     (NULL, 8, 1, 3, 440.00, '2026-03-18 11:20', N'Efectivo', N'Aplicado'),
     (NULL, 9, 2, 4, 1050.00, '2026-03-24 16:40', N'Tarjeta débito', N'Aplicado'),
-    (NULL, 10, 1, 3, 680.00, '2026-03-30 12:00', N'Efectivo', N'Aplicado');
+    (NULL, 10, 1, 3, 680.00, '2026-03-30 12:00', N'Efectivo', N'Aplicado'),
+    (NULL, 11, 1, 4, 560.00, '2026-04-03 15:30', N'Efectivo mostrador', N'Aplicado'),
+    (NULL, 12, 2, 3, 1520.00, '2026-04-08 17:00', N'Tarjeta débito', N'Aplicado'),
+    (NULL, 13, 4, 4, 2040.00, '2026-04-14 11:15', N'SPEI 882104', N'Aplicado'),
+    (NULL, 14, 1, 3, 1100.00, '2026-04-20 13:45', N'Efectivo mostrador', N'Aplicado');
 END
 GO
 
--- 18. Historial de Estados de Órdenes (Trazabilidad)
+-- 18. Historial de Estados de Órdenes (Trazabilidad completa y coherente para órdenes 1..25)
 IF NOT EXISTS (SELECT 1 FROM dbo.HistorialEstadoOrden)
 BEGIN
     INSERT INTO dbo.HistorialEstadoOrden (IdOrdenServicio, IdEstadoAnterior, IdEstadoNuevo, IdUsuario, FechaCambio, Motivo) VALUES
@@ -574,7 +623,78 @@ BEGIN
     (2, 1, 2, 6, '2026-02-05 11:30', N'Diagnóstico con CrystalDiskInfo'),
     (2, 2, 5, 6, '2026-02-05 16:00', N'Aprobado cambio de disco por SSD'),
     (2, 5, 7, 6, '2026-02-06 15:00', N'Windows instalado y activado'),
-    (2, 7, 8, 3, '2026-02-06 17:00', N'Entregada y cobrada con tarjeta');
+    (2, 7, 8, 3, '2026-02-06 17:00', N'Entregada y cobrada con tarjeta'),
+    (3, NULL, 1, 4, '2026-02-10 11:00', N'Recepción en mostrador'),
+    (3, 1, 2, 7, '2026-02-10 12:30', N'Revisión de memoria RAM y BIOS'),
+    (3, 2, 5, 7, '2026-02-10 14:30', N'Presupuesto aceptado'),
+    (3, 5, 7, 7, '2026-02-12 14:00', N'Limpieza ultrasónica completada'),
+    (3, 7, 8, 4, '2026-02-12 15:00', N'Entregada y liquidada'),
+    (4, NULL, 1, 3, '2026-02-14 16:20', N'Recepción en mostrador'),
+    (4, 1, 5, 5, '2026-02-14 17:30', N'Inicio de desinfección de malware'),
+    (4, 5, 7, 5, '2026-02-16 10:30', N'Equipo limpio y verificado'),
+    (4, 7, 8, 3, '2026-02-16 11:00', N'Entregado al cliente'),
+    (5, NULL, 1, 4, '2026-02-20 12:45', N'Recepción en mostrador'),
+    (5, 1, 2, 8, '2026-02-20 14:00', N'Revisión térmica de consola'),
+    (5, 2, 5, 8, '2026-02-20 16:30', N'Mantenimiento autorizado'),
+    (5, 5, 7, 8, '2026-02-23 16:00', N'Pruebas térmicas aprobadas'),
+    (5, 7, 8, 4, '2026-02-23 18:30', N'Entregada y cobrada'),
+    (6, NULL, 1, 3, '2026-02-25 10:00', N'Recepción en mostrador'),
+    (6, 1, 2, 6, '2026-02-25 11:30', N'Revisión de flexor de video'),
+    (6, 2, 7, 6, '2026-02-26 13:00', N'Flexor reajustado y probado'),
+    (6, 7, 8, 3, '2026-02-26 14:00', N'Entregada al cliente'),
+    (7, NULL, 1, 4, '2026-03-01 11:30', N'Recepción en mostrador'),
+    (7, 1, 5, 7, '2026-03-01 13:30', N'Limpieza y resoldadura de puerto USB-C'),
+    (7, 5, 7, 7, '2026-03-02 16:00', N'Carga rápida verificada'),
+    (7, 7, 8, 4, '2026-03-02 17:00', N'Entregada y liquidada'),
+    (8, NULL, 1, 3, '2026-03-05 14:10', N'Recepción en mostrador'),
+    (8, 1, 5, 5, '2026-03-05 16:15', N'Mantenimiento térmico en proceso'),
+    (8, 5, 7, 5, '2026-03-07 17:00', N'Pruebas completadas'),
+    (8, 7, 8, 3, '2026-03-07 18:00', N'Entregada y cobrada'),
+    (9, NULL, 1, 4, '2026-03-10 09:00', N'Recepción en mostrador'),
+    (9, 1, 5, 6, '2026-03-10 12:00', N'Reinstalación de sistema operativo'),
+    (9, 5, 7, 6, '2026-03-11 15:00', N'Sistema estable'),
+    (9, 7, 8, 4, '2026-03-11 16:00', N'Entregada'),
+    (10, NULL, 1, 3, '2026-03-15 13:20', N'Recepción en mostrador'),
+    (10, 1, 5, 7, '2026-03-15 15:30', N'Formateo y paquetería'),
+    (10, 5, 7, 7, '2026-03-17 11:30', N'Software instalado'),
+    (10, 7, 8, 3, '2026-03-17 12:00', N'Entregada'),
+    (11, NULL, 1, 4, '2026-03-20 15:00', N'Recepción en mostrador'),
+    (11, 1, 5, 8, '2026-03-20 17:30', N'Reparación de lector óptico'),
+    (11, 5, 7, 8, '2026-03-22 18:00', N'Lista para entrega'),
+    (12, NULL, 1, 3, '2026-03-25 10:40', N'Recepción en mostrador'),
+    (12, 1, 5, 5, '2026-03-25 12:00', N'Instalación de memoria RAM'),
+    (12, 5, 7, 5, '2026-03-26 17:00', N'Lista para entrega'),
+    (13, NULL, 1, 4, '2026-03-28 12:00', N'Recepción en mostrador'),
+    (13, 1, 5, 6, '2026-03-28 14:30', N'Servicio de mantenimiento y rodillos'),
+    (13, 5, 7, 6, '2026-03-30 16:00', N'Lista para entrega'),
+    (14, NULL, 1, 3, '2026-04-01 11:00', N'Recepción en mostrador'),
+    (14, 1, 2, 7, '2026-04-01 12:30', N'Diagnóstico de matriz de teclado'),
+    (14, 2, 5, 7, '2026-04-01 14:00', N'En reparación'),
+    (15, NULL, 1, 4, '2026-04-03 16:00', N'Recepción en mostrador'),
+    (15, 1, 2, 8, '2026-04-03 17:00', N'Medición de celdas de batería'),
+    (15, 2, 5, 8, '2026-04-03 18:30', N'Reemplazo de batería en proceso'),
+    (16, NULL, 1, 3, '2026-04-07 10:15', N'Recepción en mostrador'),
+    (16, 1, 5, 5, '2026-04-07 12:30', N'Clonación a SSD en progreso'),
+    (17, NULL, 1, 4, '2026-04-10 14:00', N'Recepción en mostrador'),
+    (17, 1, 2, 6, '2026-04-10 15:00', N'Revisión de panel display'),
+    (17, 2, 6, 6, '2026-04-10 16:30', N'Esperando refacción'),
+    (18, NULL, 1, 3, '2026-04-12 11:30', N'Recepción en mostrador'),
+    (18, 1, 2, 7, '2026-04-12 12:30', N'Pruebas de continuidad'),
+    (18, 2, 6, 7, '2026-04-12 14:30', N'Esperando refacción'),
+    (19, NULL, 1, 4, '2026-04-15 12:00', N'Recepción en mostrador'),
+    (19, 1, 2, 4, '2026-04-15 14:00', N'Inspección microscópica'),
+    (19, 2, 4, 4, '2026-04-15 16:00', N'Presupuesto enviado, esperando aprobación'),
+    (20, NULL, 1, 3, '2026-04-18 15:45', N'Recepción en mostrador'),
+    (20, 1, 2, 3, '2026-04-18 17:00', N'Revisión de bisagras'),
+    (20, 2, 4, 3, '2026-04-18 18:30', N'Esperando aprobación del cliente'),
+    (21, NULL, 1, 4, '2026-04-20 10:00', N'Recepción en mostrador'),
+    (21, 1, 2, 4, '2026-04-20 11:00', N'En diagnóstico de fuente y tarjeta madre'),
+    (22, NULL, 1, 3, '2026-04-22 13:00', N'Recepción en mostrador'),
+    (22, 1, 2, 3, '2026-04-22 14:00', N'En diagnóstico de digitalizador'),
+    (23, NULL, 1, 4, '2026-04-25 11:10', N'Recepción en mostrador'),
+    (24, NULL, 1, 3, '2026-04-26 16:30', N'Recepción en mostrador'),
+    (25, NULL, 1, 4, '2026-04-27 10:00', N'Recepción en mostrador'),
+    (25, 1, 9, 4, '2026-04-28 11:00', N'Orden cancelada por el cliente');
 END
 GO
 
@@ -590,21 +710,78 @@ BEGIN
 END
 GO
 
--- 20. Movimientos Iniciales de Inventario (Kardex)
+-- 20. Movimientos Iniciales de Inventario (Kardex 100% cuadrado con Inventario.Existencia)
 IF NOT EXISTS (SELECT 1 FROM dbo.MovimientoInventario)
 BEGIN
     INSERT INTO dbo.MovimientoInventario (IdRefaccion, IdCompra, IdVentaRefaccion, IdOrdenServicio, IdUsuario, TipoMovimiento, Cantidad, Motivo, FechaMovimiento) VALUES
-    (1, 1, NULL, NULL, 1, N'Entrada', 10, N'Compra a proveedor COM-2026-0001', '2026-01-20 10:00'),
-    (2, 1, NULL, NULL, 1, N'Entrada', 5, N'Compra a proveedor COM-2026-0001', '2026-01-20 10:00'),
-    (4, 1, NULL, NULL, 1, N'Entrada', 10, N'Compra a proveedor COM-2026-0001', '2026-01-20 10:00'),
+    -- Saldos iniciales de apertura
+    (1,  NULL, NULL, NULL, 1, N'Ajuste', 10, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (2,  NULL, NULL, NULL, 1, N'Ajuste',  5, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (3,  NULL, NULL, NULL, 1, N'Ajuste',  8, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (4,  NULL, NULL, NULL, 1, N'Ajuste',  7, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (5,  NULL, NULL, NULL, 1, N'Ajuste',  4, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (6,  NULL, NULL, NULL, 1, N'Ajuste',  3, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (7,  NULL, NULL, NULL, 1, N'Ajuste',  1, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (8,  NULL, NULL, NULL, 1, N'Ajuste',  2, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (9,  NULL, NULL, NULL, 1, N'Ajuste',  1, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (10, NULL, NULL, NULL, 1, N'Ajuste', 16, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (11, NULL, NULL, NULL, 1, N'Ajuste', 10, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (12, NULL, NULL, NULL, 1, N'Ajuste',  3, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (13, NULL, NULL, NULL, 1, N'Ajuste',  4, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    (14, NULL, NULL, NULL, 1, N'Ajuste', 20, N'Inventario inicial de apertura', '2026-01-15 08:00'),
+    -- Compras confirmadas (1..4; compra 5 es Borrador)
+    (1,  1, NULL, NULL, 1, N'Entrada', 10, N'Compra a proveedor COM-2026-0001', '2026-01-20 10:00'),
+    (2,  1, NULL, NULL, 1, N'Entrada',  5, N'Compra a proveedor COM-2026-0001', '2026-01-20 10:00'),
+    (4,  1, NULL, NULL, 1, N'Entrada', 10, N'Compra a proveedor COM-2026-0001', '2026-01-20 10:00'),
+    (5,  1, NULL, NULL, 1, N'Entrada',  4, N'Compra a proveedor COM-2026-0001', '2026-01-20 10:00'),
     (10, 2, NULL, NULL, 1, N'Entrada', 20, N'Compra a proveedor COM-2026-0002', '2026-02-01 11:30'),
-    (10, NULL, NULL, 1, 5, N'Salida', -1, N'Consumo en orden ORD-2026-0001', '2026-02-03 11:00'),
-    (1, NULL, 1, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0001', '2026-02-04 11:00'),
-    (1, NULL, NULL, 2, 6, N'Salida', -1, N'Consumo en orden ORD-2026-0002', '2026-02-06 15:00'),
-    (4, NULL, 2, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0002', '2026-02-08 12:30'),
-    (7, 3, NULL, NULL, 2, N'Entrada', 5, N'Compra a proveedor COM-2026-0003', '2026-02-15 14:00'),
-    (7, NULL, NULL, NULL, 1, N'Ajuste', -1, N'Merma por revisión de control de calidad', '2026-02-18 09:30'),
-    (9, 4, NULL, NULL, 1, N'Entrada', 4, N'Compra a proveedor COM-2026-0004', '2026-03-01 09:30'),
-    (4, NULL, NULL, 12, 5, N'Salida', -1, N'Consumo en orden ORD-2026-0012', '2026-03-26 14:00');
+    (3,  2, NULL, NULL, 1, N'Entrada',  6, N'Compra a proveedor COM-2026-0002', '2026-02-01 11:30'),
+    (7,  3, NULL, NULL, 2, N'Entrada',  5, N'Compra a proveedor COM-2026-0003', '2026-02-15 14:00'),
+    (8,  3, NULL, NULL, 2, N'Entrada',  4, N'Compra a proveedor COM-2026-0003', '2026-02-15 14:00'),
+    (12, 3, NULL, NULL, 2, N'Entrada',  3, N'Compra a proveedor COM-2026-0003', '2026-02-15 14:00'),
+    (9,  4, NULL, NULL, 1, N'Entrada',  4, N'Compra a proveedor COM-2026-0004', '2026-03-01 09:30'),
+    (6,  4, NULL, NULL, 1, N'Entrada',  4, N'Compra a proveedor COM-2026-0004', '2026-03-01 09:30'),
+    (13, 4, NULL, NULL, 1, N'Entrada',  8, N'Compra a proveedor COM-2026-0004', '2026-03-01 09:30'),
+    -- Merma de control de calidad
+    (7,  NULL, NULL, NULL, 1, N'Ajuste', -1, N'Merma por revisión de control de calidad', '2026-02-18 09:30'),
+    -- Ventas mostrador confirmadas (1..14; venta 15 es Borrador)
+    (1,  NULL,  1, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0001', '2026-02-04 11:00'),
+    (4,  NULL,  2, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0002', '2026-02-08 12:30'),
+    (10, NULL,  3, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0003', '2026-02-15 16:00'),
+    (2,  NULL,  4, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0004', '2026-02-22 17:15'),
+    (6,  NULL,  5, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0005', '2026-03-01 10:45'),
+    (3,  NULL,  6, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0006', '2026-03-06 14:00'),
+    (9,  NULL,  7, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0007', '2026-03-12 18:00'),
+    (10, NULL,  8, NULL, 3, N'Salida', -2, N'Venta mostrador VTA-2026-0008', '2026-03-18 11:20'),
+    (5,  NULL,  9, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0009', '2026-03-24 16:40'),
+    (1,  NULL, 10, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0010', '2026-03-30 12:00'),
+    (10, NULL, 11, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0011', '2026-04-03 15:30'),
+    (13, NULL, 11, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0011', '2026-04-03 15:30'),
+    (2,  NULL, 12, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0012', '2026-04-08 17:00'),
+    (10, NULL, 12, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0012', '2026-04-08 17:00'),
+    (4,  NULL, 13, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0013', '2026-04-14 11:15'),
+    (11, NULL, 13, NULL, 4, N'Salida', -1, N'Venta mostrador VTA-2026-0013', '2026-04-14 11:15'),
+    (1,  NULL, 14, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0014', '2026-04-20 13:45'),
+    (3,  NULL, 14, NULL, 3, N'Salida', -1, N'Venta mostrador VTA-2026-0014', '2026-04-20 13:45'),
+    -- Consumos en órdenes de servicio autorizadas (1..18)
+    (10, NULL, NULL,  1, 5, N'Salida', -1, N'Consumo en orden ORD-2026-0001', '2026-02-03 11:00'),
+    (1,  NULL, NULL,  2, 6, N'Salida', -1, N'Consumo en orden ORD-2026-0002', '2026-02-06 15:00'),
+    (10, NULL, NULL,  3, 7, N'Salida', -1, N'Consumo en orden ORD-2026-0003', '2026-02-12 13:00'),
+    (10, NULL, NULL,  5, 8, N'Salida', -1, N'Consumo en orden ORD-2026-0005', '2026-02-23 15:00'),
+    (10, NULL, NULL,  8, 5, N'Salida', -1, N'Consumo en orden ORD-2026-0008', '2026-03-07 16:00'),
+    (10, NULL, NULL, 11, 8, N'Salida', -1, N'Consumo en orden ORD-2026-0011', '2026-03-22 14:00'),
+    (4,  NULL, NULL, 12, 5, N'Salida', -1, N'Consumo en orden ORD-2026-0012', '2026-03-26 14:00'),
+    (13, NULL, NULL, 13, 6, N'Salida', -1, N'Consumo en orden ORD-2026-0013', '2026-03-30 12:00'),
+    (12, NULL, NULL, 14, 7, N'Salida', -1, N'Consumo en orden ORD-2026-0014', '2026-04-02 15:00'),
+    (8,  NULL, NULL, 15, 8, N'Salida', -1, N'Consumo en orden ORD-2026-0015', '2026-04-04 16:00'),
+    (1,  NULL, NULL, 16, 5, N'Salida', -1, N'Consumo en orden ORD-2026-0016', '2026-04-08 11:00'),
+    (7,  NULL, NULL, 17, 6, N'Salida', -1, N'Consumo en orden ORD-2026-0017', '2026-04-11 12:00'),
+    (10, NULL, NULL, 18, 7, N'Salida', -1, N'Consumo en orden ORD-2026-0018', '2026-04-13 10:00');
 END
+GO
+
+-- Sincronizar secuencias de folios tras carga semilla
+ALTER SEQUENCE dbo.seq_FolioOrden RESTART WITH 26;
+ALTER SEQUENCE dbo.seq_FolioCompra RESTART WITH 6;
+ALTER SEQUENCE dbo.seq_FolioVenta RESTART WITH 16;
 GO

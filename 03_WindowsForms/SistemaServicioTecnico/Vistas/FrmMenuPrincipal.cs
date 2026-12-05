@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
@@ -12,18 +13,29 @@ namespace SistemaServicioTecnico.Vistas
 {
     public partial class FrmMenuPrincipal : Form
     {
+        private readonly SeguridadBLL _seguridadBLL = new SeguridadBLL();
         private readonly UsuarioSesion _usuarioSesion;
         private DashboardInicio _dashboardInicio;
         private Form _formularioActivo = null;
         private Button _botonSeleccionado = null;
+        private bool _confirmadoCierre = false;
 
-        public FrmMenuPrincipal() : this(null)
+        public bool CerroSesion { get; private set; }
+
+        public FrmMenuPrincipal() : this(SesionActual.Actual)
         {
         }
 
         public FrmMenuPrincipal(UsuarioSesion usuarioSesion)
         {
-            _usuarioSesion = usuarioSesion;
+            _usuarioSesion = usuarioSesion ?? SesionActual.Actual;
+            if (_usuarioSesion == null || _usuarioSesion.IdUsuario <= 0 || string.IsNullOrWhiteSpace(_usuarioSesion.Rol))
+            {
+                throw new InvalidOperationException("No hay una sesión de usuario activa. Inicie sesión para continuar.");
+            }
+
+            AutorizacionBLL.ValidarSesionActiva();
+
             InitializeComponent();
             PrepararInterfaz();
             ConfigurarSesion();
@@ -32,11 +44,39 @@ namespace SistemaServicioTecnico.Vistas
             SeleccionarBoton(btnDashboard);
         }
 
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (!_confirmadoCierre && e.CloseReason == CloseReason.UserClosing)
+            {
+                DialogResult respuesta = MessageBox.Show(
+                    "¿Está seguro de que desea salir de la aplicación?",
+                    "Confirmar Salida",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (respuesta != DialogResult.Yes)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+
+                _seguridadBLL.CerrarSesion();
+            }
+
+            base.OnFormClosing(e);
+        }
+
         private void CrearMenuDesplegable()
         {
-            var menu = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true,
-                WrapContents = false, FlowDirection = FlowDirection.TopDown,
-                BackColor = pnlSidebar.BackColor, Padding = new Padding(8) };
+            var menu = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoScroll = true,
+                WrapContents = false,
+                FlowDirection = FlowDirection.TopDown,
+                BackColor = pnlSidebar.BackColor,
+                Padding = new Padding(8)
+            };
             pnlSidebar.Controls.Add(menu);
             AgregarGrupo(menu, "Taller", new[] { btnOrdenes, btnClientes, btnAjustes, btnHistorial }, true);
             AgregarGrupo(menu, "Catálogos e inventario", new[] { btnServicios, btnRefacciones, btnCatalogos }, false);
@@ -48,40 +88,109 @@ namespace SistemaServicioTecnico.Vistas
             menu.BringToFront();
         }
 
+        private HashSet<Button> ObtenerBotonesPermitidos()
+        {
+            if (AutorizacionBLL.EsRol(AutorizacionBLL.RolAdministrador))
+            {
+                return new HashSet<Button>
+                {
+                    btnDashboard, btnOrdenes, btnClientes, btnAjustes, btnHistorial,
+                    btnServicios, btnRefacciones, btnCatalogos,
+                    btnVentas, btnCompras, btnReportes,
+                    btnAuditoria, btnUsuarios
+                };
+            }
+
+            if (AutorizacionBLL.EsRol(AutorizacionBLL.RolSupervisor))
+            {
+                return new HashSet<Button>
+                {
+                    btnDashboard, btnOrdenes, btnClientes, btnAjustes, btnHistorial,
+                    btnServicios, btnRefacciones, btnCatalogos,
+                    btnVentas, btnCompras, btnReportes
+                };
+            }
+
+            if (AutorizacionBLL.EsRol(AutorizacionBLL.RolRecepcionista))
+            {
+                return new HashSet<Button>
+                {
+                    btnDashboard, btnOrdenes, btnClientes, btnAjustes, btnHistorial,
+                    btnServicios, btnRefacciones,
+                    btnVentas, btnReportes
+                };
+            }
+
+            if (AutorizacionBLL.EsRol(AutorizacionBLL.RolTecnico))
+            {
+                return new HashSet<Button>
+                {
+                    btnDashboard, btnOrdenes, btnClientes, btnAjustes, btnHistorial,
+                    btnServicios, btnRefacciones
+                };
+            }
+
+            if (AutorizacionBLL.EsRol(AutorizacionBLL.RolAuditor))
+            {
+                return new HashSet<Button>
+                {
+                    btnDashboard, btnOrdenes, btnClientes, btnHistorial,
+                    btnServicios, btnRefacciones,
+                    btnVentas, btnCompras, btnReportes,
+                    btnAuditoria
+                };
+            }
+
+            return new HashSet<Button>();
+        }
+
         private bool AccesoMenu(Button boton)
         {
-            string rol = _usuarioSesion == null ? "" : _usuarioSesion.Rol;
-            if (rol == "Tecnico" && (boton == btnCatalogos || boton == btnVentas || boton == btnCompras || boton == btnReportes || boton == btnAuditoria || boton == btnUsuarios)) return false;
-            if (rol == "Recepcionista" && (boton == btnCatalogos || boton == btnCompras || boton == btnAuditoria || boton == btnUsuarios)) return false;
-            if (rol == "Supervisor" && (boton == btnAuditoria || boton == btnUsuarios)) return false;
-            return true;
+            if (boton == null) return false;
+            return ObtenerBotonesPermitidos().Contains(boton);
         }
 
         private void AgregarGrupo(FlowLayoutPanel menu, string titulo, Button[] botones, bool abierto)
         {
             var permitidos = Array.FindAll(botones, AccesoMenu);
             if (permitidos.Length == 0) return;
-            var grupo = new FlowLayoutPanel { Width = 202, Height = permitidos.Length * 40,
-                FlowDirection = FlowDirection.TopDown, WrapContents = false,
-                Visible = abierto, Margin = new Padding(0) };
-            var cabecera = new Button { Text = titulo + (abierto ? "   ▾" : "   ▸"),
-                Width = 202, Height = 42, FlatStyle = FlatStyle.Flat,
-                BackColor = pnlSidebar.BackColor, ForeColor = Color.White,
-                TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.Hand,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold), Margin = new Padding(0,6,0,0) };
+            var grupo = new FlowLayoutPanel
+            {
+                Width = 202,
+                Height = permitidos.Length * 40,
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                Visible = abierto,
+                Margin = new Padding(0)
+            };
+            var cabecera = new Button
+            {
+                Text = titulo + (abierto ? "   ▾" : "   ▸"),
+                Width = 202,
+                Height = 42,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = pnlSidebar.BackColor,
+                ForeColor = Color.White,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Margin = new Padding(0, 6, 0, 0)
+            };
             cabecera.FlatAppearance.BorderSize = 0;
-            cabecera.FlatAppearance.MouseOverBackColor = Color.FromArgb(37,64,82);
+            cabecera.FlatAppearance.MouseOverBackColor = Color.FromArgb(37, 64, 82);
             bool expandido = abierto;
-            cabecera.Click += (s,e) => {
+            cabecera.Click += (s, e) =>
+            {
                 expandido = !expandido;
                 grupo.Visible = expandido;
                 cabecera.Text = titulo + (expandido ? "   ▾" : "   ▸");
             };
-            foreach (var boton in permitidos) {
+            foreach (var boton in permitidos)
+            {
                 boton.Dock = DockStyle.None;
-                boton.Size = new Size(202,38);
-                boton.Margin = new Padding(0,0,0,2);
-                boton.Padding = new Padding(26,0,0,0);
+                boton.Size = new Size(202, 38);
+                boton.Margin = new Padding(0, 0, 0, 2);
+                boton.Padding = new Padding(26, 0, 0, 0);
                 grupo.Controls.Add(boton);
             }
             menu.Controls.Add(cabecera);
@@ -90,12 +199,12 @@ namespace SistemaServicioTecnico.Vistas
 
         private int ObtenerIdUsuarioActual()
         {
-            return _usuarioSesion != null ? _usuarioSesion.IdUsuario : 1;
+            return AutorizacionBLL.ValidarSesionActiva().IdUsuario;
         }
 
         private string ObtenerRolActual()
         {
-            return _usuarioSesion != null ? _usuarioSesion.Rol : "Administrador";
+            return AutorizacionBLL.ValidarSesionActiva().Rol;
         }
 
         private async void CargarResumenDashboard()
@@ -125,56 +234,41 @@ namespace SistemaServicioTecnico.Vistas
                 boton.Font = new Font("Segoe UI", 10F);
                 boton.Padding = new Padding(22, 0, 0, 0);
             }
+            btnCerrarSesion.Text = "Cerrar sesión";
             lblTituloVista.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
             lblTituloVista.Text = "Inicio / Resumen del taller";
             lblUsuarioSesion.AutoSize = false;
             lblUsuarioSesion.TextAlign = ContentAlignment.MiddleRight;
-            lblUsuarioSesion.Width = 330;
-            lblUsuarioSesion.Left = pnlHeader.ClientSize.Width - 350;
+            lblUsuarioSesion.Width = 360;
+            lblUsuarioSesion.Left = pnlHeader.ClientSize.Width - 380;
             pnlContenedor.BackColor = Estilos.TemaVisual.Fondo;
             pnlContenedor.Padding = new Padding(24);
             while (pnlDashboardHome.Controls.Count > 0) pnlDashboardHome.Controls[0].Dispose();
             _dashboardInicio = new DashboardInicio();
             pnlDashboardHome.Controls.Add(_dashboardInicio);
         }
+
         private void ConfigurarSesion()
         {
-            if (_usuarioSesion != null)
+            lblUsuarioSesion.Text = string.Format("👤 {0} ({1})", _usuarioSesion.NombreEmpleado, _usuarioSesion.Rol);
+
+            var permitidos = ObtenerBotonesPermitidos();
+            Button[] todosBotones =
             {
-                lblUsuarioSesion.Text = string.Format("👤 {0} ({1})", _usuarioSesion.NombreEmpleado, _usuarioSesion.Rol);
-                
-                // Restricciones visuales según el rol
-                if (_usuarioSesion.Rol == "Tecnico")
-                {
-                    btnCatalogos.Visible = false;
-                    btnVentas.Visible = false;
-                    btnCompras.Visible = false;
-                    btnReportes.Visible = false;
-                    btnAuditoria.Visible = false;
-                    btnUsuarios.Visible = false;
-                }
-                else if (_usuarioSesion.Rol == "Recepcionista")
-                {
-                    btnCatalogos.Visible = false;
-                    btnCompras.Visible = false;
-                    btnAuditoria.Visible = false;
-                    btnUsuarios.Visible = false;
-                }
-                else if (_usuarioSesion.Rol == "Supervisor")
-                {
-                    btnAuditoria.Visible = false;
-                    btnUsuarios.Visible = false;
-                }
-            }
-            else
+                btnOrdenes, btnClientes, btnAjustes, btnHistorial,
+                btnServicios, btnRefacciones, btnCatalogos,
+                btnVentas, btnCompras, btnReportes,
+                btnAuditoria, btnUsuarios
+            };
+
+            foreach (Button b in todosBotones)
             {
-                lblUsuarioSesion.Text = "👤 Modo Diseño / Administrador";
+                b.Visible = permitidos.Contains(b);
             }
         }
 
         private void SeleccionarBoton(Button boton)
         {
-            // Restaurar color del botón previo
             if (_botonSeleccionado != null)
             {
                 _botonSeleccionado.BackColor = pnlSidebar.BackColor;
@@ -202,7 +296,6 @@ namespace SistemaServicioTecnico.Vistas
 
             if (formHijo == null)
             {
-                // Regresar a la vista de Inicio / Dashboard
                 CargarResumenDashboard();
                 pnlDashboardHome.Visible = true;
                 return;
@@ -227,72 +320,84 @@ namespace SistemaServicioTecnico.Vistas
 
         private void btnOrdenes_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnOrdenes)) return;
             SeleccionarBoton(btnOrdenes);
             AbrirFormularioHijo(new FrmOrdenServicio(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Gestión de Órdenes de Servicio");
         }
 
         private void btnClientes_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnClientes)) return;
             SeleccionarBoton(btnClientes);
             AbrirFormularioHijo(new FrmClientes(ObtenerRolActual()), "Gestión de Clientes y Equipos");
         }
 
         private void btnServicios_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnServicios)) return;
             SeleccionarBoton(btnServicios);
             AbrirFormularioHijo(new FrmServicios(ObtenerRolActual()), "Catálogo de Servicios de Taller");
         }
 
         private void btnRefacciones_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnRefacciones)) return;
             SeleccionarBoton(btnRefacciones);
             AbrirFormularioHijo(new FrmRefacciones(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Inventario y Refacciones");
         }
 
         private void btnVentas_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnVentas)) return;
             SeleccionarBoton(btnVentas);
             AbrirFormularioHijo(new FrmVentas(ObtenerIdUsuarioActual()), "Venta de Refacciones y Mostrador");
         }
 
         private void btnCompras_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnCompras)) return;
             SeleccionarBoton(btnCompras);
             AbrirFormularioHijo(new FrmCompras(ObtenerIdUsuarioActual()), "Compras y Proveedores");
         }
 
         private void btnCatalogos_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnCatalogos)) return;
             SeleccionarBoton(btnCatalogos);
             AbrirFormularioHijo(new FrmCatalogosBase(), "Catálogos Base");
         }
 
         private void btnAjustes_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnAjustes)) return;
             SeleccionarBoton(btnAjustes);
             AbrirFormularioHijo(new FrmAjustes(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Operaciones de Taller y Ajustes");
         }
 
         private void btnHistorial_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnHistorial)) return;
             SeleccionarBoton(btnHistorial);
             AbrirFormularioHijo(new FrmHistorial(), "Historial y Búsquedas");
         }
 
         private void btnReportes_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnReportes)) return;
             SeleccionarBoton(btnReportes);
             AbrirFormularioHijo(new FrmReportes(), "Reportes Gerenciales");
         }
 
         private void btnAuditoria_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnAuditoria)) return;
             SeleccionarBoton(btnAuditoria);
             AbrirFormularioHijo(new FrmAuditoria(), "Bitácora de Auditoría");
         }
 
         private void btnUsuarios_Click(object sender, EventArgs e)
         {
+            if (!AccesoMenu(btnUsuarios)) return;
             SeleccionarBoton(btnUsuarios);
             AbrirFormularioHijo(new FrmUsuarios(), "Seguridad, Roles y Usuarios");
         }
@@ -307,6 +412,10 @@ namespace SistemaServicioTecnico.Vistas
 
             if (respuesta == DialogResult.Yes)
             {
+                _seguridadBLL.CerrarSesion();
+                CerroSesion = true;
+                _confirmadoCierre = true;
+                DialogResult = DialogResult.Retry;
                 this.Close();
             }
         }

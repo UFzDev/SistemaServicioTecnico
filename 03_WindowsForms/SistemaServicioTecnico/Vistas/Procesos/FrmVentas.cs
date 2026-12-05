@@ -2,6 +2,8 @@
 using System.Data;
 using System.Windows.Forms;
 using SistemaServicioTecnico.BLL;
+using SistemaServicioTecnico.Entidades;
+using SistemaServicioTecnico.Vistas.Estilos;
 
 namespace SistemaServicioTecnico.Vistas.Procesos
 {
@@ -10,20 +12,34 @@ namespace SistemaServicioTecnico.Vistas.Procesos
         private readonly VentaBLL _ventaBLL = new VentaBLL();
         private readonly OrdenServicioBLL _ordenBLL = new OrdenServicioBLL();
         private readonly RefaccionBLL _refaccionBLL = new RefaccionBLL();
-        private readonly int _idUsuarioActual;
+        private readonly bool _esAuditor;
         private DataTable _dtVentas;
         private Label _lblTotalVenta;
         private Label _lblStockDisponible;
+        private Button _btnNuevaVenta;
 
-        public FrmVentas() : this(1)
+        public FrmVentas() : this(AutorizacionBLL.ValidarSesionActiva().IdUsuario)
         {
         }
 
         public FrmVentas(int idUsuarioActual)
         {
-            _idUsuarioActual = idUsuarioActual;
+            AutorizacionBLL.ValidarRol(
+                AutorizacionBLL.RolAdministrador,
+                AutorizacionBLL.RolSupervisor,
+                AutorizacionBLL.RolRecepcionista,
+                AutorizacionBLL.RolAuditor);
+
+            _esAuditor = AutorizacionBLL.EsRol(AutorizacionBLL.RolAuditor);
+
             InitializeComponent();
-            SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Aplicar(this);
+            TemaVisual.Aplicar(this);
+            UiHelpers.ConfigurarGridSoloLectura(dgvVentas);
+            UiHelpers.AplicarMaxLengths(
+                Tuple.Create(txtCantidad, 6),
+                Tuple.Create(txtObservaciones, 500),
+                Tuple.Create(txtBuscar, 100));
+
             txtPrecioUnitario.ReadOnly = true;
             txtCantidad.TextChanged += (s, e) => ActualizarTotalEnVivo();
 
@@ -31,7 +47,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             {
                 AutoSize = true,
                 Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold),
-                ForeColor = SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Primario,
+                ForeColor = TemaVisual.Primario,
                 Location = new System.Drawing.Point(btnRegistrar.Left, btnRegistrar.Top - 26),
                 Text = "Total a cobrar: $0.00"
             };
@@ -42,7 +58,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             {
                 AutoSize = true,
                 Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold),
-                ForeColor = SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Texto,
+                ForeColor = TemaVisual.Texto,
                 Location = new System.Drawing.Point(btnRegistrar.Left + 215, btnRegistrar.Top - 24),
                 Text = "Stock: -"
             };
@@ -50,17 +66,27 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             _lblStockDisponible.BringToFront();
 
             pnlFormulario.Visible = false;
-            var btnNuevaVenta = Estilos.TemaVisual.BotonAccion("+ Nueva Venta en Mostrador");
-            btnNuevaVenta.Click += (s, e) => { Limpiar(); Estilos.TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Venta en Mostrador"); };
-            Estilos.TemaVisual.CrearBarraAcciones(this, pnlListado, btnNuevaVenta);
+            _btnNuevaVenta = TemaVisual.BotonAccion("+ Nueva Venta en Mostrador");
+            _btnNuevaVenta.Enabled = !_esAuditor;
+            btnRegistrar.Enabled = !_esAuditor;
+            btnLimpiar.Enabled = !_esAuditor;
+
+            _btnNuevaVenta.Click += (s, e) =>
+            {
+                if (_esAuditor) return;
+                CargarCombos();
+                Limpiar();
+                TemaVisual.AbrirPanelEnModal(this, pnlFormulario, "Nueva Venta en Mostrador", btnRegistrar);
+            };
+            TemaVisual.CrearBarraAcciones(this, pnlListado, _btnNuevaVenta);
         }
 
         private void ActualizarTotalEnVivo()
         {
-            int cant = 0;
-            decimal precio = 0m;
-            int.TryParse(txtCantidad.Text, out cant);
-            decimal.TryParse(txtPrecioUnitario.Text, out precio);
+            int cant;
+            decimal precio;
+            if (!UiHelpers.IntentarParsearEntero(txtCantidad.Text, out cant)) cant = 0;
+            if (!UiHelpers.IntentarParsearDecimal(txtPrecioUnitario.Text, out precio)) precio = 0m;
             decimal total = (cant > 0 && precio > 0) ? cant * precio : 0m;
             if (_lblTotalVenta != null)
                 _lblTotalVenta.Text = string.Format("Total a cobrar: {0:C2}", total);
@@ -68,6 +94,16 @@ namespace SistemaServicioTecnico.Vistas.Procesos
 
         private void FrmVentas_Load(object sender, EventArgs e)
         {
+            if (!UiHelpers.ValidarAccesoFormulario(
+                this,
+                AutorizacionBLL.RolAdministrador,
+                AutorizacionBLL.RolSupervisor,
+                AutorizacionBLL.RolRecepcionista,
+                AutorizacionBLL.RolAuditor))
+            {
+                return;
+            }
+
             try
             {
                 CargarCombos();
@@ -102,30 +138,43 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             cboMetodoPago.DataSource = dtMetodos;
             cboMetodoPago.DisplayMember = "Nombre";
             cboMetodoPago.ValueMember = "IdMetodoPago";
+
+            ActualizarVistaRefaccionSeleccionada();
         }
 
         private void CargarVentas()
         {
             _dtVentas = _ventaBLL.ObtenerVentas();
             dgvVentas.DataSource = _dtVentas;
+            if (dgvVentas.Columns["IdVentaRefaccion"] != null) dgvVentas.Columns["IdVentaRefaccion"].Visible = false;
             if (dgvVentas.Columns["Total"] != null) dgvVentas.Columns["Total"].DefaultCellStyle.Format = "C2";
             if (dgvVentas.Columns["MetodoPago"] != null) dgvVentas.Columns["MetodoPago"].HeaderText = "Método Pago";
+            UiHelpers.FormatearColumnasFecha(dgvVentas, "dd/MM/yyyy HH:mm", "Fecha");
+            txtBuscar_TextChanged(null, EventArgs.Empty);
         }
 
         private void cboRefaccion_SelectedIndexChanged(object sender, EventArgs e)
         {
+            ActualizarVistaRefaccionSeleccionada();
+        }
+
+        private void ActualizarVistaRefaccionSeleccionada()
+        {
             DataRowView drv = cboRefaccion.SelectedItem as DataRowView;
             if (drv != null && drv.Row["PrecioVenta"] != DBNull.Value)
             {
-                txtPrecioUnitario.Text = Convert.ToDecimal(drv.Row["PrecioVenta"]).ToString("0.00");
+                decimal precio = Convert.ToDecimal(drv.Row["PrecioVenta"]);
+                txtPrecioUnitario.Text = UiHelpers.FormatearDecimalInvariante(precio);
                 int existencia = drv.Row["Existencia"] != DBNull.Value ? Convert.ToInt32(drv.Row["Existencia"]) : 0;
                 int minimo = drv.Row["StockMinimo"] != DBNull.Value ? Convert.ToInt32(drv.Row["StockMinimo"]) : 0;
                 if (_lblStockDisponible != null)
                 {
-                    _lblStockDisponible.Text = string.Format("Stock: {0} pzas", existencia);
-                    _lblStockDisponible.ForeColor = existencia <= minimo
+                    _lblStockDisponible.Text = precio <= 0m
+                        ? string.Format("Stock: {0} pzas (Sin precio venta)", existencia)
+                        : string.Format("Stock: {0} pzas", existencia);
+                    _lblStockDisponible.ForeColor = (existencia <= minimo || precio <= 0m)
                         ? System.Drawing.Color.FromArgb(185, 48, 60)
-                        : SistemaServicioTecnico.Vistas.Estilos.TemaVisual.Primario;
+                        : TemaVisual.Primario;
                 }
                 ActualizarTotalEnVivo();
             }
@@ -134,7 +183,7 @@ namespace SistemaServicioTecnico.Vistas.Procesos
         private void txtBuscar_TextChanged(object sender, EventArgs e)
         {
             if (_dtVentas == null) return;
-            string filtro = txtBuscar.Text.Trim().Replace("'", "''");
+            string filtro = UiHelpers.EscaparLikeRowFilter(txtBuscar.Text.Trim());
             _dtVentas.DefaultView.RowFilter = string.IsNullOrEmpty(filtro)
                 ? ""
                 : string.Format("Folio LIKE '%{0}%' OR Cliente LIKE '%{0}%' OR Refaccion LIKE '%{0}%'", filtro);
@@ -142,9 +191,10 @@ namespace SistemaServicioTecnico.Vistas.Procesos
 
         private void Limpiar()
         {
-            txtFolio.Text = _ventaBLL.ObtenerSiguienteFolio();
+            txtFolio.Text = "(Se generará al confirmar)";
             txtCantidad.Text = "1";
             txtObservaciones.Clear();
+            ActualizarVistaRefaccionSeleccionada();
             ActualizarTotalEnVivo();
         }
 
@@ -155,45 +205,61 @@ namespace SistemaServicioTecnico.Vistas.Procesos
 
         private void btnRegistrar_Click(object sender, EventArgs e)
         {
-            if (cboCliente.SelectedValue == null || cboRefaccion.SelectedValue == null || cboMetodoPago.SelectedValue == null)
+            UiHelpers.EjecutarSinReentrada(btnRegistrar, () =>
             {
-                MessageBox.Show("Seleccione cliente, refacción y método de pago.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+                if (_esAuditor) return;
+                if (cboCliente.SelectedValue == null || cboCliente.SelectedValue is DataRowView ||
+                    cboRefaccion.SelectedValue == null || cboRefaccion.SelectedValue is DataRowView ||
+                    cboMetodoPago.SelectedValue == null || cboMetodoPago.SelectedValue is DataRowView)
+                {
+                    MessageBox.Show("Seleccione cliente, refacción y método de pago.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
-            int cantidad = 0;
-            decimal precio = 0;
-            if (!int.TryParse(txtCantidad.Text, out cantidad) || cantidad <= 0)
-            {
-                MessageBox.Show("La cantidad debe ser mayor a cero.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            decimal.TryParse(txtPrecioUnitario.Text, out precio);
-            decimal total = cantidad * precio;
+                int cantidad;
+                if (!UiHelpers.IntentarParsearEntero(txtCantidad.Text, out cantidad) || cantidad <= 0)
+                {
+                    MessageBox.Show("La cantidad debe ser un entero mayor a cero.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtCantidad.Focus();
+                    return;
+                }
 
-            try
-            {
-                int idCliente = Convert.ToInt32(cboCliente.SelectedValue);
-                int idRefaccion = Convert.ToInt32(cboRefaccion.SelectedValue);
-                int idMetodo = Convert.ToInt32(cboMetodoPago.SelectedValue);
-                string folioMostrado = txtFolio.Text;
+                decimal precio;
+                if (!UiHelpers.IntentarParsearDecimal(txtPrecioUnitario.Text, out precio) || precio <= 0m)
+                {
+                    MessageBox.Show("La refacción seleccionada no tiene un precio de venta válido mayor a cero.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
-                _ventaBLL.RegistrarVenta(idCliente, _idUsuarioActual, idRefaccion, cantidad, idMetodo);
+                decimal total = cantidad * precio;
 
-                CargarCombos();
-                CargarVentas();
-                Limpiar();
+                try
+                {
+                    int idCliente = Convert.ToInt32(cboCliente.SelectedValue);
+                    int idRefaccion = Convert.ToInt32(cboRefaccion.SelectedValue);
+                    int idMetodo = Convert.ToInt32(cboMetodoPago.SelectedValue);
 
-                MessageBox.Show(
-                    string.Format("Venta [{0}] registrada por un total de {1:C2} en SQL Server.", folioMostrado, total),
-                    "Venta Confirmada",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error al registrar venta: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+                    string folioGenerado;
+                    _ventaBLL.RegistrarVenta(idCliente, idRefaccion, cantidad, idMetodo, txtObservaciones.Text, out folioGenerado);
+                    txtFolio.Text = folioGenerado;
+
+                    CargarCombos();
+                    CargarVentas();
+
+                    MessageBox.Show(
+                        string.Format("Venta [{0}] registrada por un total de {1:C2}.", folioGenerado, total),
+                        "Venta Confirmada",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+
+                    Limpiar();
+                    UiHelpers.CerrarModalConExito(btnRegistrar);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al registrar venta: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            });
         }
     }
 }

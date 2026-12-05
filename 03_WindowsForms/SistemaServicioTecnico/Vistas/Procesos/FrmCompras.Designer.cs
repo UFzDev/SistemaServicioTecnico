@@ -21,6 +21,11 @@
             System.Windows.Forms.DataGridViewCellStyle dgvStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             this.pnlProveedor = new System.Windows.Forms.Panel();
             this.btnGuardarProveedor = new System.Windows.Forms.Button();
+            this.chkActivoProv = new System.Windows.Forms.CheckBox();
+            this.txtDireccionProv = new System.Windows.Forms.TextBox();
+            this.lblDireccionProv = new System.Windows.Forms.Label();
+            this.txtCorreoProv = new System.Windows.Forms.TextBox();
+            this.lblCorreoProv = new System.Windows.Forms.Label();
             this.txtTelProv = new System.Windows.Forms.TextBox();
             this.lblTelProv = new System.Windows.Forms.Label();
             this.txtContactoProv = new System.Windows.Forms.TextBox();
@@ -32,6 +37,8 @@
             this.lblTituloProv = new System.Windows.Forms.Label();
             this.pnlCompra = new System.Windows.Forms.Panel();
             this.btnRegistrarCompra = new System.Windows.Forms.Button();
+            this.txtObservacionesCompra = new System.Windows.Forms.TextBox();
+            this.lblObservacionesCompra = new System.Windows.Forms.Label();
             this.txtCostoUnitario = new System.Windows.Forms.TextBox();
             this.lblCostoUnitario = new System.Windows.Forms.Label();
             this.txtCantidadCompra = new System.Windows.Forms.TextBox();
@@ -59,6 +66,11 @@
             // 
             this.pnlProveedor.BackColor = System.Drawing.Color.White;
             this.pnlProveedor.Controls.Add(this.btnGuardarProveedor);
+            this.pnlProveedor.Controls.Add(this.chkActivoProv);
+            this.pnlProveedor.Controls.Add(this.txtDireccionProv);
+            this.pnlProveedor.Controls.Add(this.lblDireccionProv);
+            this.pnlProveedor.Controls.Add(this.txtCorreoProv);
+            this.pnlProveedor.Controls.Add(this.lblCorreoProv);
             this.pnlProveedor.Controls.Add(this.txtTelProv);
             this.pnlProveedor.Controls.Add(this.lblTelProv);
             this.pnlProveedor.Controls.Add(this.txtContactoProv);
@@ -70,7 +82,7 @@
             this.pnlProveedor.Controls.Add(this.lblTituloProv);
             this.pnlProveedor.Location = new System.Drawing.Point(15, 12);
             this.pnlProveedor.Name = "pnlProveedor";
-            this.pnlProveedor.Size = new System.Drawing.Size(415, 210);
+            this.pnlProveedor.Size = new System.Drawing.Size(440, 305);
             this.pnlProveedor.TabIndex = 0;
             // 
             // lblTituloProv
@@ -160,6 +172,58 @@
             this.txtTelProv.Size = new System.Drawing.Size(152, 24);
             this.txtTelProv.TabIndex = 8;
             // 
+            // 
+            // lblCorreoProv
+            // 
+            this.lblCorreoProv.AutoSize = true;
+            this.lblCorreoProv.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblCorreoProv.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblCorreoProv.Location = new System.Drawing.Point(15, 145);
+            this.lblCorreoProv.Name = "lblCorreoProv";
+            this.lblCorreoProv.Size = new System.Drawing.Size(50, 15);
+            this.lblCorreoProv.TabIndex = 9;
+            this.lblCorreoProv.Text = "Correo:";
+            // 
+            // txtCorreoProv
+            // 
+            this.txtCorreoProv.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtCorreoProv.Location = new System.Drawing.Point(18, 163);
+            this.txtCorreoProv.Name = "txtCorreoProv";
+            this.txtCorreoProv.Size = new System.Drawing.Size(215, 24);
+            this.txtCorreoProv.TabIndex = 10;
+            // 
+            // chkActivoProv
+            // 
+            this.chkActivoProv.AutoSize = true;
+            this.chkActivoProv.Checked = true;
+            this.chkActivoProv.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.chkActivoProv.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.chkActivoProv.Location = new System.Drawing.Point(245, 165);
+            this.chkActivoProv.Name = "chkActivoProv";
+            this.chkActivoProv.Size = new System.Drawing.Size(130, 21);
+            this.chkActivoProv.TabIndex = 11;
+            this.chkActivoProv.Text = "Proveedor Activo";
+            this.chkActivoProv.UseVisualStyleBackColor = true;
+            // 
+            // lblDireccionProv
+            // 
+            this.lblDireccionProv.AutoSize = true;
+            this.lblDireccionProv.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblDireccionProv.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblDireccionProv.Location = new System.Drawing.Point(15, 196);
+            this.lblDireccionProv.Name = "lblDireccionProv";
+            this.lblDireccionProv.Size = new System.Drawing.Size(58, 15);
+            this.lblDireccionProv.TabIndex = 12;
+            this.lblDireccionProv.Text = "Dirección:";
+            // 
+            // txtDireccionProv
+            // 
+            this.txtDireccionProv.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtDireccionProv.Location = new System.Drawing.Point(18, 214);
+            this.txtDireccionProv.Name = "txtDireccionProv";
+            this.txtDireccionProv.Size = new System.Drawing.Size(400, 24);
+            this.txtDireccionProv.TabIndex = 13;
+            // 
             // btnGuardarProveedor
             // 
             this.btnGuardarProveedor.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(37)))), ((int)(((byte)(99)))), ((int)(((byte)(235)))));
@@ -168,10 +232,10 @@
             this.btnGuardarProveedor.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnGuardarProveedor.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnGuardarProveedor.ForeColor = System.Drawing.Color.White;
-            this.btnGuardarProveedor.Location = new System.Drawing.Point(222, 155);
+            this.btnGuardarProveedor.Location = new System.Drawing.Point(243, 254);
             this.btnGuardarProveedor.Name = "btnGuardarProveedor";
             this.btnGuardarProveedor.Size = new System.Drawing.Size(175, 34);
-            this.btnGuardarProveedor.TabIndex = 9;
+            this.btnGuardarProveedor.TabIndex = 14;
             this.btnGuardarProveedor.Text = "💾 Guardar Proveedor";
             this.btnGuardarProveedor.UseVisualStyleBackColor = false;
             this.btnGuardarProveedor.Click += new System.EventHandler(this.btnGuardarProveedor_Click);
@@ -182,6 +246,8 @@
             | System.Windows.Forms.AnchorStyles.Right)));
             this.pnlCompra.BackColor = System.Drawing.Color.White;
             this.pnlCompra.Controls.Add(this.btnRegistrarCompra);
+            this.pnlCompra.Controls.Add(this.txtObservacionesCompra);
+            this.pnlCompra.Controls.Add(this.lblObservacionesCompra);
             this.pnlCompra.Controls.Add(this.txtCostoUnitario);
             this.pnlCompra.Controls.Add(this.lblCostoUnitario);
             this.pnlCompra.Controls.Add(this.txtCantidadCompra);
@@ -195,7 +261,7 @@
             this.pnlCompra.Controls.Add(this.lblTituloCompra);
             this.pnlCompra.Location = new System.Drawing.Point(442, 12);
             this.pnlCompra.Name = "pnlCompra";
-            this.pnlCompra.Size = new System.Drawing.Size(430, 210);
+            this.pnlCompra.Size = new System.Drawing.Size(440, 260);
             this.pnlCompra.TabIndex = 1;
             // 
             // lblTituloCompra
@@ -290,7 +356,7 @@
             this.txtCantidadCompra.Name = "txtCantidadCompra";
             this.txtCantidadCompra.Size = new System.Drawing.Size(65, 24);
             this.txtCantidadCompra.TabIndex = 8;
-            this.txtCantidadCompra.Text = "5";
+            this.txtCantidadCompra.Text = "1";
             // 
             // lblCostoUnitario
             // 
@@ -310,7 +376,26 @@
             this.txtCostoUnitario.Name = "txtCostoUnitario";
             this.txtCostoUnitario.Size = new System.Drawing.Size(95, 24);
             this.txtCostoUnitario.TabIndex = 10;
-            this.txtCostoUnitario.Text = "450.00";
+            this.txtCostoUnitario.Text = "0.00";
+            // 
+            // lblObservacionesCompra
+            // 
+            this.lblObservacionesCompra.AutoSize = true;
+            this.lblObservacionesCompra.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblObservacionesCompra.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblObservacionesCompra.Location = new System.Drawing.Point(15, 146);
+            this.lblObservacionesCompra.Name = "lblObservacionesCompra";
+            this.lblObservacionesCompra.Size = new System.Drawing.Size(95, 15);
+            this.lblObservacionesCompra.TabIndex = 11;
+            this.lblObservacionesCompra.Text = "Observaciones:";
+            // 
+            // txtObservacionesCompra
+            // 
+            this.txtObservacionesCompra.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtObservacionesCompra.Location = new System.Drawing.Point(18, 164);
+            this.txtObservacionesCompra.Name = "txtObservacionesCompra";
+            this.txtObservacionesCompra.Size = new System.Drawing.Size(394, 24);
+            this.txtObservacionesCompra.TabIndex = 12;
             // 
             // btnRegistrarCompra
             // 
@@ -320,10 +405,10 @@
             this.btnRegistrarCompra.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRegistrarCompra.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnRegistrarCompra.ForeColor = System.Drawing.Color.White;
-            this.btnRegistrarCompra.Location = new System.Drawing.Point(222, 155);
+            this.btnRegistrarCompra.Location = new System.Drawing.Point(222, 204);
             this.btnRegistrarCompra.Name = "btnRegistrarCompra";
             this.btnRegistrarCompra.Size = new System.Drawing.Size(190, 34);
-            this.btnRegistrarCompra.TabIndex = 11;
+            this.btnRegistrarCompra.TabIndex = 13;
             this.btnRegistrarCompra.Text = "🚚 Registrar Compra";
             this.btnRegistrarCompra.UseVisualStyleBackColor = false;
             this.btnRegistrarCompra.Click += new System.EventHandler(this.btnRegistrarCompra_Click);
@@ -388,6 +473,7 @@
             this.dgvProveedores.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dgvProveedores.Size = new System.Drawing.Size(405, 290);
             this.dgvProveedores.TabIndex = 2;
+            this.dgvProveedores.SelectionChanged += new System.EventHandler(this.dgvProveedores_SelectionChanged);
             // 
             // dgvCompras
             // 
@@ -449,6 +535,11 @@
         private System.Windows.Forms.TextBox txtContactoProv;
         private System.Windows.Forms.Label lblTelProv;
         private System.Windows.Forms.TextBox txtTelProv;
+        private System.Windows.Forms.Label lblCorreoProv;
+        private System.Windows.Forms.TextBox txtCorreoProv;
+        private System.Windows.Forms.CheckBox chkActivoProv;
+        private System.Windows.Forms.Label lblDireccionProv;
+        private System.Windows.Forms.TextBox txtDireccionProv;
         private System.Windows.Forms.Button btnGuardarProveedor;
         private System.Windows.Forms.Panel pnlCompra;
         private System.Windows.Forms.Label lblTituloCompra;
@@ -462,6 +553,8 @@
         private System.Windows.Forms.TextBox txtCantidadCompra;
         private System.Windows.Forms.Label lblCostoUnitario;
         private System.Windows.Forms.TextBox txtCostoUnitario;
+        private System.Windows.Forms.Label lblObservacionesCompra;
+        private System.Windows.Forms.TextBox txtObservacionesCompra;
         private System.Windows.Forms.Button btnRegistrarCompra;
         private System.Windows.Forms.Panel pnlTablas;
         private System.Windows.Forms.Label lblSubProveedores;

@@ -119,6 +119,12 @@ namespace SistemaServicioTecnico.Vistas.Procesos
             };
 
             TemaVisual.CrearBarraAcciones(this, pnlListadoOrdenes, _btnRapida, _btnNueva, _btnEditar, _btnPiezasCierre);
+
+            dgvOrdenes.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && _btnPiezasCierre.Enabled)
+                    _btnPiezasCierre.PerformClick();
+            };
         }
 
         private void AplicarPermisosBase()

@@ -371,7 +371,7 @@ namespace SistemaServicioTecnico.Vistas
         {
             if (!AccesoMenu(btnAjustes)) return;
             SeleccionarBoton(btnAjustes);
-            AbrirFormularioHijo(new FrmAjustes(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Operaciones de Taller y Ajustes");
+            AbrirFormularioHijo(new FrmAjustes(ObtenerIdUsuarioActual(), ObtenerRolActual()), "Almacén y Kardex");
         }
 
         private void btnHistorial_Click(object sender, EventArgs e)
